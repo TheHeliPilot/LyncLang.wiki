@@ -10,4 +10,4 @@ Create a file named **hello.lync**:
 def main(): int {
     print("Hello, world!");
     return 0;
-}
+}```
