@@ -61,10 +61,10 @@ def main(): int {
 
 ## Resources
 
-- [[GitHub Repository](https://github.com/TheHeliPilot/lync)](https://github.com/TheHeliPilot/lync)
-- [[Issue Tracker](https://github.com/TheHeliPilot/lync/issues)](https://github.com/TheHeliPilot/lync/issues)
-- [[License (MIT)](https://github.com/TheHeliPilot/lync/blob/main/LICENSE)](https://github.com/TheHeliPilot/lync/blob/main/LICENSE)
+- [GitHub Repository](https://github.com/TheHeliPilot/lync)
+- [Issue Tracker](https://github.com/TheHeliPilot/lync/issues)
+- [License (MIT)](https://github.com/TheHeliPilot/lync/blob/main/LICENSE)
 
 ## Community
 
-Questions or feedback? Open an issue on GitHub or reach out to [[@TheHeliPilot](https://github.com/TheHeliPilot)](https://github.com/TheHeliPilot).
+Questions or feedback? Open an issue on GitHub or reach out to [@TheHeliPilot](https://github.com/TheHeliPilot).
