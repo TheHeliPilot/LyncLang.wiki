@@ -1,4 +1,3 @@
-# Functions
 
 Functions in Lync require explicit type annotations and support powerful features like overloading and ownership semantics.
 
