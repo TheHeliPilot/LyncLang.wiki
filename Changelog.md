@@ -1,4 +1,4 @@
-# Changelog
+
 
 All notable changes to the Lync programming language.
 
