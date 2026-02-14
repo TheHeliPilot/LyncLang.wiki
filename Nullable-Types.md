@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Nullable Types</h1>
+<!--StartFragment--><html><head></head><body>
 <p>Nullable types in Lync provide compile-time null safety by making null values explicit in the type system. This prevents null pointer dereferences and forces you to handle the absence of a value.</p>
 <h2>What Are Nullable Types?</h2>
 <p>A nullable type is a pointer type that may or may not contain a value. In Lync, you make a pointer type nullable by adding <code>?</code>:</p>
