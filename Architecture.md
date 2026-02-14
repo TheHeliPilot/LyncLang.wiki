@@ -1,4 +1,4 @@
-# Architecture
+
 
 High-level design and architecture of the Lync programming language and compiler.
 
