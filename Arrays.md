@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Arrays</h1>
+<!--StartFragment--><html><head></head><body>
 <p>Lync provides powerful array support with both stack and heap allocation. The ownership system extends to arrays, ensuring memory safety at compile time.</p>
 <h2>Array Declaration Syntax</h2>
 <p>Lync uses <strong>prefix syntax</strong> for array size: <code>[size] type</code></p>
