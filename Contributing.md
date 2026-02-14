@@ -1,4 +1,4 @@
-# Contributing
+
 
 Thank you for your interest in Lync! This guide explains how to contribute to the language and compiler.
 
