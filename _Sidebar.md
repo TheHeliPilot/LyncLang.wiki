@@ -4,7 +4,6 @@
 - [[Home]]
 - [[Installation]]
 - [[Quick Start]]
-- [[Your First Program]]
 
 ### Language Guide
 - [[Types and Variables]]
