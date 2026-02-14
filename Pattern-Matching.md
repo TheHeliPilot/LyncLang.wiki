@@ -83,7 +83,7 @@ ptr: own? int = alloc 100;
 
 match ptr {
     some(unwrapped): {
-        // unwrapped is an int (not own? int)
+        // unwrapped is a ref int (not own? int)
         print("Got:", unwrapped);
         x: int = unwrapped * 2;
     }
@@ -184,17 +184,17 @@ def process(value: own? int): void {
 
 ## Pattern Matching vs. Manual Null Checks
 
-### Without Pattern Matching (Error)
+### Without Pattern Matching
 
 ```c
 value: own? int = read_int();
 
-if (value != null) {
-    print(value);  // Error: value is still nullable here
+if (some(value)) {
+    print(value);  // unwrapped inside of this if
 }
 ```
 
-### With Pattern Matching (Correct)
+### With Pattern Matching
 
 ```c
 value: own? int = read_int();
@@ -211,7 +211,7 @@ match value {
 
 ## Default Branch
 
-The `default` branch matches anything not covered by other patterns:
+The `_` branch matches anything not covered by other patterns:
 
 ```c
 def categorize(x: int): void {
@@ -225,14 +225,14 @@ def categorize(x: int): void {
         2: {
             print("two");
         }
-        default: {
+        _: {
             print("other:", x);
         }
     };
 }
 ```
 
-## Exhaustiveness
+## Exhaustiveness **Status:** 🚧 Under Development -> for now only needs to have '_' (default) branch
 
 Pattern matching on nullable types must handle both cases:
 
@@ -503,65 +503,6 @@ match value {
         print("Null");
     }
 };
-```
-
-## Best Practices
-
-### Always Handle All Cases
-
-```c
-// Good: explicit null handling
-match value {
-    some(n): {
-        print(n);
-    }
-    null: {
-        print("No value");
-    }
-};
-```
-
-### Use Descriptive Names
-
-```c
-// Good: clear unwrapped name
-match user_input {
-    some(number): {
-        process(number);
-    }
-    null: {
-        handle_error();
-    }
-};
-
-// Avoid: unclear names
-match user_input {
-    some(x): {
-        process(x);
-    }
-    null: {
-        handle_error();
-    }
-};
-```
-
-### Free Nullable Values
-
-Always free nullable owned pointers:
-
-```c
-value: own? int = read_int();
-
-match value {
-    some(n): {
-        print(n);
-    }
-    null: {
-        print("No value");
-    }
-};
-
-free value;  // Required even if null
 ```
 
 ## Future Features
