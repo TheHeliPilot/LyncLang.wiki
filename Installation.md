@@ -168,4 +168,3 @@ Ensure you have a C23-compatible compiler:
 
 - [[Quick Start]] - Write your first Lync program
 - [[CLI Usage]] - Learn compiler commands
-- [[Your First Program]] - Detailed tutorial
