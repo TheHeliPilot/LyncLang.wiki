@@ -236,7 +236,7 @@ def main(): int {
 
 **Key points:**
 - `?` makes a pointer type nullable
-- Must unwrap with `match` before use
+- Must unwrap with `some()` before use (either by using `match` or `if`)
 - Ensures null safety at compile time
 
 ## Pattern Matching
