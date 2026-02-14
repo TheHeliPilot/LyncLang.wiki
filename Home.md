@@ -17,39 +17,6 @@ Lync is a systems programming language with manual memory management, compile-ti
 - **Nullable Types** - Safe handling with `?` and exhaustive pattern matching
 - **C Interoperability** - Transpiles to standard C23 for wide compatibility
 
-## Quick Navigation
-
-### Getting Started
-- [[Installation]]
-- [[Quick Start]]
-- [[Your First Program]]
-
-### Language Guide
-- [[Types and Variables]]
-- [[Functions]]
-- [[Control Flow]]
-- [[Pattern Matching]]
-- [[Arrays]]
-- [[Operators]]
-
-### Advanced Topics
-- [[Ownership System]]
-- [[Nullable Types]]
-- [[Module System]]
-- [[Memory Management]]
-
-### Compiler & Tools
-- [[Compiler Reference]]
-- [[CLI Usage]]
-- [[Diagnostics]]
-- [[VS Code Extension]]
-
-### Development
-- [[Architecture]]
-- [[Changelog]]
-- [[Roadmap]]
-- [[Contributing]]
-
 ## Example Programs
 
 ### Hello World
