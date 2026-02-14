@@ -11,3 +11,17 @@ Requirements: CMake 3.29+ and a C compiler (GCC, Clang, or MSVC).
 ```bash
 cmake -B build
 cmake --build build
+
+---
+
+### **3. Quick Start**
+```markdown
+# Quick Start
+
+## Hello World
+Create a file named `hello.lync`:
+```c
+def main(): int {
+    print("Hello, world!");
+    return 0;
+}
