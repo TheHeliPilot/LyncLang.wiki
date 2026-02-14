@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>CLI Usage</h1>
+<!--StartFragment--><html><head></head><body>
 <p>The Lync compiler provides a command-line interface for compiling and running programs.</p>
 <h2>Basic Commands</h2>
 <h3>Compile</h3>
