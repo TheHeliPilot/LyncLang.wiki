@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Operators</h1>
+<!--StartFragment--><html><head></head><body>
 <p>Lync provides standard arithmetic, comparison, logical, and assignment operators.</p>
 <h2>Arithmetic Operators</h2>
 <h3>Basic Arithmetic</h3>
