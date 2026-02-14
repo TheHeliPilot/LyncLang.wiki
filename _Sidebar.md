@@ -12,6 +12,7 @@
 - [[Pattern Matching]]
 - [[Arrays]]
 - [[Operators]]
+- [[Structs]]
 
 ### Advanced Topics
 - [[Ownership System]]
