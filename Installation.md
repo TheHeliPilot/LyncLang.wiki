@@ -12,7 +12,7 @@ Requirements: CMake 3.29+ and a C compiler (GCC, Clang, or MSVC).
 cmake -B build
 cmake --build build
 
----
+```
 
 ### **3. Quick Start**
 ```markdown
