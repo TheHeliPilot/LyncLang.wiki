@@ -1,4 +1,4 @@
-# Structs (Future Feature)
+
 
 Structs are user-defined composite types that group related data together. This feature is **planned for v0.4.x** and is not yet implemented.
 
