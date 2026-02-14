@@ -1,10 +1,10 @@
-### **Documentation**
+### Documentation
 * [[Home]]
 * [[Getting Started]]
 
 ---
 
-### **Language Reference**
+### Language Reference
 * [[Syntax Guide]]
 * [[Data Types]]
 * [[Control Flow]]
@@ -12,14 +12,14 @@
 
 ---
 
-### **Advanced**
+### Advanced Features
 * [[The Lync System]]
 * [[Standard Library]]
 * [[Memory Management]]
 
 ---
 
-### **Community**
-* [[Contributing]]
+### Project Links
 * [GitHub Repository](https://github.com/TheHeliPilot/LyncLang)
-* [Report a Bug](https://github.com/TheHeliPilot/LyncLang/issues)
+* [Issue Tracker](https://github.com/TheHeliPilot/LyncLang/issues)
+* [License](https://github.com/TheHeliPilot/LyncLang/blob/main/LICENSE)
