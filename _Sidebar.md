@@ -1,25 +1,34 @@
-### Documentation
+### **Core Documentation**
 * [[Home]]
-* [[Getting Started]]
+* [[Installation]]
+* [[Quick Start]]
 
 ---
 
-### Language Reference
-* [[Syntax Guide]]
-* [[Data Types]]
+### **Language Reference**
+* [[Types and Variables]]
+* [[Arrays and Strings]]
+* [[Functions and Externs]]
 * [[Control Flow]]
-* [[Functions]]
+* [[Pattern Matching]]
 
 ---
 
-### Advanced Features
-* [[The Lync System]]
+### **Memory and Safety**
+* [[Ownership System]]
+* [[Compile-Time Checks]]
+* [[Immutability Guide]]
+
+---
+
+### **Compiler and Tooling**
+* [[CLI Reference]]
+* [[Module System]]
 * [[Standard Library]]
-* [[Memory Management]]
 
 ---
 
-### Project Links
-* [GitHub Repository](https://github.com/TheHeliPilot/LyncLang)
+### **Project Status**
+* [[Roadmap]]
+* [Changelog](https://github.com/TheHeliPilot/LyncLang#changelog)
 * [Issue Tracker](https://github.com/TheHeliPilot/LyncLang/issues)
-* [License](https://github.com/TheHeliPilot/LyncLang/blob/main/LICENSE)
