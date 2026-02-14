@@ -1,6 +1,7 @@
 ## Quick Navigation
 
 ### Getting Started
+- [[Home]]
 - [[Installation]]
 - [[Quick Start]]
 - [[Your First Program]]
