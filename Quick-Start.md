@@ -1,4 +1,4 @@
-# Quick Start
+
 
 Get started with Lync in minutes with these essential examples.
 
