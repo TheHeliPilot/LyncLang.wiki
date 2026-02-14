@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>VS Code Extension</h1>
+<!--StartFragment--><html><head></head><body>
 <p>Official Visual Studio Code extension for the Lync programming language, providing syntax highlighting, error checking, code snippets, and integrated compilation.</p>
 <p><strong>Current Version:</strong> 0.3.2</p>
 <h2>Features</h2>
