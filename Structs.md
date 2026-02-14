@@ -13,7 +13,7 @@ Structs will allow you to create custom data types with named fields, similar to
 ### Definition
 
 ```c
-Point: struct {
+struct Point {
     x: int;
     y: int;
 }
@@ -50,7 +50,7 @@ free p;
 Structs will be able to contain owned fields:
 
 ```c
-Player: struct {
+struct Player {
     name: own string;
     health: int;
     inventory: own [10] Item;
@@ -90,7 +90,7 @@ free(p);
 Structs can contain other structs:
 
 ```c
-Rectangle: struct {
+struct Rectangle {
     top_left: Point;
     bottom_right: Point;
 }
@@ -210,34 +210,25 @@ match s {
 
 ## Methods (Fake OOP)
 
-Structs will support methods using a "this" parameter:
+Structs will support methods:
 
 ```c
 Point: struct {
     x: int;
     y: int;
-}
 
-def distance(this: Point): int {
-    return (this.x * this.x) + (this.y * this.y);
+    def distance(): int {
+        return (this.x * this.x) + (this.y * this.y);
+    }
+
 }
 
 def main(): int {
     p: Point = Point { x: 3, y: 4 };
-    d: int = distance(p);
+    d: int = p.distance();
     print("Distance:", d);
     return 0;
 }
-```
-
-**Potential syntax sugar (under consideration):**
-```c
-d: int = p.distance();  // Method call syntax
-```
-
-This compiles to:
-```c
-d: int = distance(p);  // Regular function call
 ```
 
 ## Ownership and Structs
@@ -355,30 +346,10 @@ Point: struct {
 
 ## Examples
 
-### Coordinate System
-
-```c
-Point: struct {
-    x: int;
-    y: int;
-}
-
-def distance_from_origin(p: Point): int {
-    return (p.x * p.x) + (p.y * p.y);
-}
-
-def main(): int {
-    p: Point = Point { x: 3, y: 4 };
-    dist: int = distance_from_origin(p);
-    print("Distance:", dist);  // 25
-    return 0;
-}
-```
-
 ### Player with Inventory
 
 ```c
-Player: struct {
+struct Player {
     name: own string;
     health: int;
     score: int;
