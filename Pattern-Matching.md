@@ -14,7 +14,7 @@ match expression {
     pattern2: {
         // code
     }
-    default: {
+    _: {
         // fallback
     }
 };
@@ -36,7 +36,7 @@ def describe_number(x: int): void {
         2: {
             print("two");
         }
-        default: {
+        _: {
             print("other number");
         }
     };
@@ -464,7 +464,7 @@ match x {
     0 to 10: {  // Error
         print("Small");
     }
-    default: {
+    _: {
         print("Large");
     }
 };
@@ -487,7 +487,7 @@ match value {
     some(n) if n > 0: {  // Error
         print("Positive");
     }
-    default: {
+    _: {
         print("Other");
     }
 };
