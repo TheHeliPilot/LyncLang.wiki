@@ -1,11 +1,11 @@
-### **Core Documentation**
+### Getting Started
 * [[Home]]
 * [[Installation]]
 * [[Quick Start]]
 
 ---
 
-### **Language Reference**
+### Language Specification
 * [[Types and Variables]]
 * [[Arrays and Strings]]
 * [[Functions and Externs]]
@@ -14,21 +14,21 @@
 
 ---
 
-### **Memory and Safety**
+### Memory Management
 * [[Ownership System]]
 * [[Compile-Time Checks]]
-* [[Immutability Guide]]
+* [[Immutability]]
 
 ---
 
-### **Compiler and Tooling**
-* [[CLI Reference]]
+### Reference
+* [[CLI Usage]]
 * [[Module System]]
 * [[Standard Library]]
+* [[Roadmap]]
 
 ---
 
-### **Project Status**
-* [[Roadmap]]
-* [Changelog](https://github.com/TheHeliPilot/LyncLang#changelog)
+### Links
+* [GitHub Repository](https://github.com/TheHeliPilot/LyncLang)
 * [Issue Tracker](https://github.com/TheHeliPilot/LyncLang/issues)
