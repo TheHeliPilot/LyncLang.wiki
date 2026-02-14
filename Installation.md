@@ -16,8 +16,6 @@ cmake --build build
 
 ### **3. Quick Start**
 ```markdown
-# Quick Start
-
 ## Hello World
 Create a file named `hello.lync`:
 ```c
