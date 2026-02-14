@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Compiler Reference</h1>
+<!--StartFragment--><html><head></head><body>
 <p>The Lync compiler is a multi-stage transpiler that converts Lync source code to C, then uses a C compiler to produce native executables. This page documents the compiler's architecture and internals for developers who want to understand or contribute to the compiler.</p>
 <h2>Architecture Overview</h2>
 <p>Lync follows a traditional compiler pipeline with five main stages:</p>
