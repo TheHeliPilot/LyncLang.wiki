@@ -1,4 +1,4 @@
-# Installation
+
 
 This guide covers installing Lync on Windows, macOS, and Linux.
 
