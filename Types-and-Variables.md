@@ -1,6 +1,6 @@
 <html>
 <body>
-<!--StartFragment--><html><head></head><body><h1>Types and Variables</h1>
+<!--StartFragment--><html><head></head><body>
 <p>Lync is a statically typed language with explicit type annotations. This page covers all available types and how to declare variables.</p>
 <h2>Primitive Types</h2>
 
