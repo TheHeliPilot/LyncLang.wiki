@@ -7,24 +7,29 @@ Type | Description | C Equivalent | Example -- | -- | -- | -- int | Signed integ
 
 ### Integer Type
 
+```c
+
     x: int = 42;
     negative: int = -17;
     zero: int = 0;
     
+```
 
 Lync's `int` type maps directly to C's `int` (typically 32-bit).
 
 ### Floating Point Types
 
+```c
     // Single precision (32-bit)
     pi_float: float = 3.14;
     
     // Double precision (64-bit)
     pi_double: double = 3.14159265359;
-    
+```    
 
 ### Boolean Type
 
+```c
     alive: bool = true;
     dead: bool = false;
     
@@ -32,7 +37,7 @@ Lync's `int` type maps directly to C's `int` (typically 32-bit).
     if (alive) {
         print("Still alive!");
     }
-    
+    ```
 
 ### Character Type
 
