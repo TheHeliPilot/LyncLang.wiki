@@ -8,7 +8,7 @@ The easiest way to install Lync on Windows is using the pre-built release.
 
 ### Steps
 
-1. **Download the latest release** from the [[releases page](https://github.com/TheHeliPilot/lync/releases)](https://github.com/TheHeliPilot/lync/releases)
+1. **Download the latest release** from the [releases page](https://github.com/TheHeliPilot/lync/releases)
 2. **Extract the archive** to your desired location
 3. **Run `install.bat` as Administrator** to add Lync to your PATH
 4. **Verify installation:**
