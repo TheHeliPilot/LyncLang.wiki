@@ -1,4 +1,3 @@
-# Memory Management
 
 Lync provides explicit, manual memory management with compile-time safety guarantees. This page covers practical patterns and best practices for managing memory in Lync programs.
 
