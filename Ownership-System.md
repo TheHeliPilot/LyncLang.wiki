@@ -1,4 +1,4 @@
-# Ownership System
+
 
 Lync's ownership system provides memory safety guarantees at compile time, preventing common bugs like memory leaks, double frees, and use-after-free errors—all without runtime garbage collection.
 
