@@ -1,4 +1,4 @@
-# Pattern Matching
+
 
 Pattern matching in Lync provides exhaustive, type-safe handling of values. It's especially powerful with nullable types for safe null checking.
 
