@@ -1,4 +1,3 @@
-# Module System
 
 Lync's module system allows you to split code across multiple files and import functions selectively. This enables better code organization and reusability.
 
