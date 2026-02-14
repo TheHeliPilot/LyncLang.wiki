@@ -1,34 +1,32 @@
+## Quick Navigation
+
 ### Getting Started
-* [[Home]]
-* [[Installation]]
-* [[Quick Start]]
+- [[Installation]]
+- [[Quick Start]]
+- [[Your First Program]]
 
----
+### Language Guide
+- [[Types and Variables]]
+- [[Functions]]
+- [[Control Flow]]
+- [[Pattern Matching]]
+- [[Arrays]]
+- [[Operators]]
 
-### Language Specification
-* [[Types and Variables]]
-* [[Arrays and Strings]]
-* [[Functions and Externs]]
-* [[Control Flow]]
-* [[Pattern Matching]]
+### Advanced Topics
+- [[Ownership System]]
+- [[Nullable Types]]
+- [[Module System]]
+- [[Memory Management]]
 
----
+### Compiler & Tools
+- [[Compiler Reference]]
+- [[CLI Usage]]
+- [[Diagnostics]]
+- [[VS Code Extension]]
 
-### Memory Management
-* [[Ownership System]]
-* [[Compile-Time Checks]]
-* [[Immutability]]
-
----
-
-### Reference
-* [[CLI Usage]]
-* [[Module System]]
-* [[Standard Library]]
-* [[Roadmap]]
-
----
-
-### Links
-* [GitHub Repository](https://github.com/TheHeliPilot/LyncLang)
-* [Issue Tracker](https://github.com/TheHeliPilot/LyncLang/issues)
+### Development
+- [[Architecture]]
+- [[Changelog]]
+- [[Roadmap]]
+- [[Contributing]]
