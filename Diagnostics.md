@@ -1,4 +1,4 @@
-# Diagnostics
+
 
 Lync provides clear, helpful error messages with source location information. This page explains how to interpret and resolve common compiler diagnostics.
 
