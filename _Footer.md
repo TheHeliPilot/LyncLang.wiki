@@ -1,6 +1,5 @@
 ---
-<p align="center">
-  <b>LyncLang Programming Language</b>
-  <br>
-  Maintained by TheHeliPilot & cottozen | Released under the MIT License
+<p align="right">
+  <i>Lync Programming Language v0.3.2</i><br>
+  Generated for the LyncLang Documentation Hub
 </p>
