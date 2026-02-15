@@ -1,35 +1,148 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body>
-<p>Lync provides standard arithmetic, comparison, logical, and assignment operators.</p>
-<h2>Arithmetic Operators</h2>
-<h3>Basic Arithmetic</h3>
+Lync provides standard arithmetic, comparison, logical, and assignment operators.
 
-Operator | Description | Example | Result
--- | -- | -- | --
-+ | Addition | 5 + 3 | 8
-- | Subtraction | 5 - 3 | 2
-* | Multiplication | 5 * 3 | 15
-/ | Division | 15 / 3 | 5
-% | Modulo (remainder) | 15 % 4 | 3
+## Arithmetic Operators
 
+### Basic Arithmetic
 
-<h3>AND Operator</h3>
-<p>Both conditions must be true:</p>
-<pre><code class="language-c">def main(): int {
+| Operator | Description | Example | Result |
+|----------|-------------|---------|--------|
+| `+` | Addition | `5 + 3` | `8` |
+| `-` | Subtraction | `5 - 3` | `2` |
+| `*` | Multiplication | `5 * 3` | `15` |
+| `/` | Division | `15 / 3` | `5` |
+| `%` | Modulo (remainder) | `15 % 4` | `3` |
+
+### Examples
+
+```c
+def main(): int {
+    a: int = 10;
+    b: int = 3;
+    
+    sum: int = a + b;       // 13
+    diff: int = a - b;      // 7
+    product: int = a * b;   // 30
+    quotient: int = a / b;  // 3
+    remainder: int = a % b; // 1
+    
+    print(sum, diff, product, quotient, remainder);
+    
+    return 0;
+}
+```
+
+### Integer Division
+
+Division of integers truncates toward zero:
+
+```c
+def main(): int {
+    x: int = 7 / 2;   // 3 (not 3.5)
+    y: int = -7 / 2;  // -3
+    
+    print(x, y);
+    return 0;
+}
+```
+
+### Floating Point Arithmetic
+
+```c
+def main(): int {
+    x: double = 7.5 + 2.3;   // 9.8
+    y: double = 10.0 / 3.0;  // 3.333...
+    z: double = 5.5 * 2.0;   // 11.0
+    
+    print(x, y, z);
+    return 0;
+}
+```
+
+## Comparison Operators
+
+### Equality and Inequality
+
+| Operator | Description | Example | Result |
+|----------|-------------|---------|--------|
+| `==` | Equal to | `5 == 5` | `true` |
+| `!=` | Not equal to | `5 != 3` | `true` |
+
+```c
+def main(): int {
+    x: int = 10;
+    y: int = 10;
+    z: int = 5;
+    
+    if (x == y) {
+        print("x equals y");  // This prints
+    }
+    
+    if (x != z) {
+        print("x not equals z");  // This prints
+    }
+    
+    return 0;
+}
+```
+
+### Relational Operators
+
+| Operator | Description | Example | Result |
+|----------|-------------|---------|--------|
+| `<` | Less than | `3 < 5` | `true` |
+| `<=` | Less than or equal | `5 <= 5` | `true` |
+| `>` | Greater than | `5 > 3` | `true` |
+| `>=` | Greater than or equal | `5 >= 5` | `true` |
+
+```c
+def main(): int {
+    score: int = 85;
+    
+    if (score >= 90) {
+        print("Grade: A");
+    } else if (score >= 80) {
+        print("Grade: B");  // This prints
+    } else if (score >= 70) {
+        print("Grade: C");
+    }
+    
+    return 0;
+}
+```
+
+## Logical Operators
+
+### Boolean Operations
+
+| Operator | Description | Example | Result |
+|----------|-------------|---------|--------|
+| `&&` | Logical AND | `true && false` | `false` |
+| `||` | Logical OR | `true || false` | `true` |
+| `!` | Logical NOT | `!true` | `false` |
+
+### AND Operator
+
+Both conditions must be true:
+
+```c
+def main(): int {
     age: int = 25;
     has_license: bool = true;
     
-    if (age &gt;= 18 &amp;&amp; has_license) {
+    if (age >= 18 && has_license) {
         print("Can drive");  // This prints
     }
     
     return 0;
 }
-</code></pre>
-<h3>OR Operator</h3>
-<p>At least one condition must be true:</p>
-<pre><code class="language-c">def main(): int {
+```
+
+### OR Operator
+
+At least one condition must be true:
+
+```c
+def main(): int {
     is_weekend: bool = true;
     is_holiday: bool = false;
     
@@ -39,10 +152,14 @@ Operator | Description | Example | Result
     
     return 0;
 }
-</code></pre>
-<h3>NOT Operator</h3>
-<p>Negates a boolean value:</p>
-<pre><code class="language-c">def main(): int {
+```
+
+### NOT Operator
+
+Negates a boolean value:
+
+```c
+def main(): int {
     raining: bool = false;
     
     if (!raining) {
@@ -51,28 +168,40 @@ Operator | Description | Example | Result
     
     return 0;
 }
-</code></pre>
-<h3>Short-Circuit Evaluation</h3>
-<p>Logical operators use short-circuit evaluation:</p>
-<pre><code class="language-c">def main(): int {
+```
+
+### Short-Circuit Evaluation
+
+Logical operators use short-circuit evaluation:
+
+```c
+def main(): int {
     x: int = 0;
     
     // Right side not evaluated if left is false
-    if (x != 0 &amp;&amp; 10 / x &gt; 2) {
+    if (x != 0 && 10 / x > 2) {
         print("Safe from division by zero");
     }
     
     return 0;
 }
-</code></pre>
-<h2>Assignment Operators</h2>
-<h3>Simple Assignment</h3>
-<pre><code class="language-c">x: int = 10;
+```
+
+## Assignment Operators
+
+### Simple Assignment
+
+```c
+x: int = 10;
 x = 20;  // Reassignment
-</code></pre>
-<h3>Combined Assignment</h3>
-<p>Lync currently requires explicit operations:</p>
-<pre><code class="language-c">// Current syntax
+```
+
+### Combined Assignment
+
+Lync currently requires explicit operations:
+
+```c
+// Current syntax
 x: int = 10;
 x = x + 5;   // Add 5
 x = x - 3;   // Subtract 3
@@ -84,22 +213,26 @@ x += 5;   // Not available
 x -= 3;   // Not available
 x *= 2;   // Not available
 x /= 2;   // Not available
-</code></pre>
-<h2>Operator Precedence</h2>
-<p>From highest to lowest precedence:</p>
-<ol>
-<li><strong>Parentheses</strong> - <code>()</code></li>
-<li><strong>Unary</strong> - <code>!</code>, <code>-</code> (negation)</li>
-<li><strong>Multiplicative</strong> - <code>*</code>, <code>/</code>, <code>%</code></li>
-<li><strong>Additive</strong> - <code>+</code>, <code>-</code></li>
-<li><strong>Relational</strong> - <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></li>
-<li><strong>Equality</strong> - <code>==</code>, <code>!=</code></li>
-<li><strong>Logical AND</strong> - <code>&amp;&amp;</code></li>
-<li><strong>Logical OR</strong> - <code>||</code></li>
-<li><strong>Assignment</strong> - <code>=</code></li>
-</ol>
-<h3>Examples</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+## Operator Precedence
+
+From highest to lowest precedence:
+
+1. **Parentheses** - `()`
+2. **Unary** - `!`, `-` (negation)
+3. **Multiplicative** - `*`, `/`, `%`
+4. **Additive** - `+`, `-`
+5. **Relational** - `<`, `<=`, `>`, `>=`
+6. **Equality** - `==`, `!=`
+7. **Logical AND** - `&&`
+8. **Logical OR** - `||`
+9. **Assignment** - `=`
+
+### Examples
+
+```c
+def main(): int {
     // Multiplication before addition
     x: int = 2 + 3 * 4;  // 14, not 20
     
@@ -108,25 +241,32 @@ x /= 2;   // Not available
     
     // Comparison before logical AND
     age: int = 25;
-    if (age &gt;= 18 &amp;&amp; age &lt; 65) {
+    if (age >= 18 && age < 65) {
         print("Working age");
     }
     
     return 0;
 }
-</code></pre>
-<h2>Unary Operators</h2>
-<h3>Negation</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+## Unary Operators
+
+### Negation
+
+```c
+def main(): int {
     x: int = 10;
     y: int = -x;  // -10
     
     print(y);
     return 0;
 }
-</code></pre>
-<h3>Boolean NOT</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+### Boolean NOT
+
+```c
+def main(): int {
     active: bool = true;
     inactive: bool = !active;  // false
     
@@ -138,10 +278,14 @@ x /= 2;   // Not available
     
     return 0;
 }
-</code></pre>
-<h2>Type-Specific Operations</h2>
-<h3>Integer Operations</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+## Type-Specific Operations
+
+### Integer Operations
+
+```c
+def main(): int {
     x: int = 17;
     y: int = 5;
     
@@ -157,35 +301,45 @@ x /= 2;   // Not available
     
     return 0;
 }
-</code></pre>
-<h3>Boolean Operations</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+### Boolean Operations
+
+```c
+def main(): int {
     a: bool = true;
     b: bool = false;
     
-    result1: bool = a &amp;&amp; b;  // false
+    result1: bool = a && b;  // false
     result2: bool = a || b;  // true
     result3: bool = !a;      // false
     
     return 0;
 }
-</code></pre>
-<h3>Character Comparisons</h3>
-<pre><code class="language-c">def main(): int {
+```
+
+### Character Comparisons
+
+```c
+def main(): int {
     c1: char = 'A';
     c2: char = 'Z';
     
-    if (c1 &lt; c2) {
+    if (c1 < c2) {
         print("c1 comes before c2");  // This prints
     }
     
     return 0;
 }
-</code></pre>
-<h2>Common Patterns</h2>
-<h3>Range Check</h3>
-<pre><code class="language-c">def in_range(x: int, min: int, max: int): bool {
-    return x &gt;= min &amp;&amp; x &lt;= max;
+```
+
+## Common Patterns
+
+### Range Check
+
+```c
+def in_range(x: int, min: int, max: int): bool {
+    return x >= min && x <= max;
 }
 
 def main(): int {
@@ -195,49 +349,68 @@ def main(): int {
     }
     return 0;
 }
-</code></pre>
-<h3>Clamp Value</h3>
-<pre><code class="language-c">def clamp(value: int, min: int, max: int): int {
-    if (value &lt; min) {
+```
+
+### Clamp Value
+
+```c
+def clamp(value: int, min: int, max: int): int {
+    if (value < min) {
         return min;
     }
-    if (value &gt; max) {
+    if (value > max) {
         return max;
     }
     return value;
 }
-</code></pre>
-<h3>Absolute Value</h3>
-<pre><code class="language-c">def abs(x: int): int {
-    if (x &lt; 0) {
+```
+
+### Absolute Value
+
+```c
+def abs(x: int): int {
+    if (x < 0) {
         return -x;
     }
     return x;
 }
-</code></pre>
-<h3>Sign Function</h3>
-<pre><code class="language-c">def sign(x: int): int {
-    if (x &gt; 0) {
+```
+
+### Sign Function
+
+```c
+def sign(x: int): int {
+    if (x > 0) {
         return 1;
-    } else if (x &lt; 0) {
+    } else if (x < 0) {
         return -1;
     }
     return 0;
 }
-</code></pre>
-<h3>Power of Two Check</h3>
-<pre><code class="language-c">def is_power_of_two(x: int): bool {
-    return x &gt; 0 &amp;&amp; (x % 2 == 0);
+```
+
+### Power of Two Check
+
+```c
+def is_power_of_two(x: int): bool {
+    return x > 0 && (x % 2 == 0);
 }
-</code></pre>
-<h3>Average</h3>
-<pre><code class="language-c">def average(a: int, b: int): int {
+```
+
+### Average
+
+```c
+def average(a: int, b: int): int {
     return (a + b) / 2;
 }
-</code></pre>
-<h2>Limitations</h2>
-<h3>No Increment/Decrement</h3>
-<pre><code class="language-c">// Not supported
+```
+
+## Limitations
+
+### No Increment/Decrement
+
+```c
+// Not supported
 x++;
 ++x;
 x--;
@@ -246,9 +419,12 @@ x--;
 // Use explicit assignment
 x = x + 1;
 x = x - 1;
-</code></pre>
-<h3>No Compound Assignment</h3>
-<pre><code class="language-c">// Not supported
+```
+
+### No Compound Assignment
+
+```c
+// Not supported
 x += 5;
 x -= 3;
 x *= 2;
@@ -259,17 +435,23 @@ x = x + 5;
 x = x - 3;
 x = x * 2;
 x = x / 2;
-</code></pre>
-<h3>No Bitwise Operators</h3>
-<pre><code class="language-c">// Not supported (yet)
-x &amp; y   // AND
+```
+
+### No Bitwise Operators
+
+```c
+// Not supported (yet)
+x & y   // AND
 x | y   // OR
 x ^ y   // XOR
-x &lt;&lt; 2  // Left shift
-x &gt;&gt; 2  // Right shift
-</code></pre>
-<h3>No Ternary Operator</h3>
-<pre><code class="language-c">// Not supported
+x << 2  // Left shift
+x >> 2  // Right shift
+```
+
+### No Ternary Operator
+
+```c
+// Not supported
 result = condition ? value1 : value2;
 
 // Use if-else
@@ -278,30 +460,40 @@ if (condition) {
 } else {
     result = value2;
 }
-</code></pre>
-<h2>Best Practices</h2>
-<h3>Use Parentheses for Clarity</h3>
-<pre><code class="language-c">// Good: clear intent
+```
+
+## Best Practices
+
+### Use Parentheses for Clarity
+
+```c
+// Good: clear intent
 result: int = (a + b) * (c + d);
 
 // Less clear: relies on precedence
 result: int = a + b * c + d;
-</code></pre>
-<h3>Extract Complex Expressions</h3>
-<pre><code class="language-c">// Avoid: complex inline expression
-if ((x &gt; 5 &amp;&amp; y &lt; 10) || (z == 0 &amp;&amp; w != 5)) {
+```
+
+### Extract Complex Expressions
+
+```c
+// Avoid: complex inline expression
+if ((x > 5 && y < 10) || (z == 0 && w != 5)) {
     // code
 }
 
 // Better: extract to variable
-condition1: bool = x &gt; 5 &amp;&amp; y &lt; 10;
-condition2: bool = z == 0 &amp;&amp; w != 5;
+condition1: bool = x > 5 && y < 10;
+condition2: bool = z == 0 && w != 5;
 if (condition1 || condition2) {
     // code
 }
-</code></pre>
-<h3>Avoid Magic Numbers</h3>
-<pre><code class="language-c">// Avoid
+```
+
+### Avoid Magic Numbers
+
+```c
+// Avoid
 if (status == 1) {
     // code
 }
@@ -311,21 +503,22 @@ const STATUS_ACTIVE: int = 1;
 if (status == STATUS_ACTIVE) {
     // code
 }
-</code></pre>
-<h3>Check for Division by Zero</h3>
-<pre><code class="language-c">def safe_divide(a: int, b: int): own? int {
+```
+
+### Check for Division by Zero
+
+```c
+def safe_divide(a: int, b: int): own? int {
     if (b == 0) {
         return null;
     }
     return alloc (a / b);
 }
-</code></pre>
-<h2>Related Pages</h2>
-<ul>
-<li>[[Types and Variables]] - Type system and operations</li>
-<li>[[Control Flow]] - Using operators in conditionals</li>
-<li>[[Functions]] - Operations in function bodies</li>
-<li>[[Arrays]] - Array indexing with operators</li>
-</ul></body></html><!--EndFragment-->
-</body>
-</html>
+```
+
+## Related Pages
+
+- [[Types and Variables]] - Type system and operations
+- [[Control Flow]] - Using operators in conditionals
+- [[Functions]] - Operations in function bodies
+- [[Arrays]] - Array indexing with operators
