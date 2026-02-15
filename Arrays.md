@@ -1,5 +1,3 @@
-#Arrays
-
 Lync provides powerful array support with both stack and heap allocation. The ownership system extends to arrays, ensuring memory safety at compile time.
 
 ## Array Declaration Syntax
