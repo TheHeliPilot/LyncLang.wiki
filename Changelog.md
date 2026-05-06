@@ -1,212 +1,135 @@
-
+# Changelog
 
 All notable changes to the Lync programming language.
+
+## [0.4] - 2026-05-06
+
+### Added
+
+**Language primitives**
+
+- `usize` keyword, emits as C `size_t`. Use in `extern` decls for any
+  libc function that takes a size (malloc, realloc, snprintf size,
+  memcpy length). Removes the `int` vs `size_t` extern conflict on
+  64-bit platforms.
+- `sizeof(T)` expression. Operand is a primitive type or a struct
+  name. Returns `usize`. Emits as C `sizeof(T)`. Inside a generic
+  body, `sizeof(T)` substitutes correctly per instantiation.
+- `addr_of(x)` expression. Returns `ptr` to a local. Emits as C
+  `&(x)`. Pair with `memcpy` to write a `T` value into a raw heap
+  buffer.
+- Pointer arithmetic: `ptr + int`, `int + ptr`, `ptr - int`,
+  `ptr - ptr` accepted in the analyzer's binary-op pass. Emits as
+  the equivalent C arithmetic.
+- Postfix `T?` accepted on var declarations and function return
+  types in addition to the existing `ref?` / `own?` prefix forms.
+  Both syntaxes mean the same thing.
+- `own` and `ref` modifiers on struct fields. A field declared
+  `data: own ptr` is a C pointer that the struct owns; `free
+  s.data;` releases it. `ref` is the borrowed equivalent.
+
+**Method-style call dispatch (fake OOP)**
+
+- `xs.Push(7)` resolves to `ListPush<int>(xs, 7)` automatically when
+  the receiver's type is `List<int>` and a function `ListPush` exists
+  in scope. The compiler infers the type args from the receiver and
+  rewrites the call name. Works with any `<TypeName><Method>` pair --
+  e.g. `PlayerHeal(p, n)` is callable as `p.Heal(n)`.
+- Eager method instantiation: instantiating a struct template (e.g.
+  `List<int>`) brings in every function template named
+  `<StructBase><Method>` against the same args. Single use of
+  `List<int>` makes `ListPush__int`, `ListGet__int`, etc. all
+  available without explicit per-method instantiation.
+
+**Match statements**
+
+- Single-statement arm form: `some(p): foo(p);` works alongside
+  `some(p): { ... }`. Reduces ceremony for one-line arms.
+- Match on a nullable variable as discriminant no longer requires
+  prior unwrapping. The match itself IS the unwrap site; the
+  analyzer used to error on the discriminant lookup.
+
+**Pointer comparison**
+
+- `ptr == null` / `null == ptr` / `ptr != null` accepted in the
+  equality branch. Emits as C `p == NULL`. Same applies to
+  `string` and nullable pointer values.
+
+**Stdlib renamed to PascalCase**
+
+| Module       | Public surface |
+| ------------ | -------------- |
+| `std.math`   | `Sqrt`, `Floor`, `Ceil`, `Pow`, `Sin`, `Cos`, `Pi()`, `E()`, `Inf()`, generic `Min<T>` / `Max<T>` / `Clamp<T>` / `Abs<T>` / `Lerp<T>`. Float-arg overloads for `Sqrt` / `Sin` / `Cos`. |
+| `std.list`   | `ListNew<T>`, `ListPush<T>`, `ListPop<T>`, `ListGet<T>`, `ListSet<T>`, `ListRemove<T>`, `ListClear<T>`, `ListFree<T>`. The buffer is owned and freed by `ListFree`. |
+| `std.string` | `StrLen`, `StrEq`, `StrStartsWith`, `StrEndsWith`, `StrContains`. Construction (concat, format, int-to-str) is deferred to the real String type in v0.5. |
+| `std.hash`   | `HashInt` (Knuth multiplicative), `HashStr` (djb2). The full generic `HashMap<K, V>` is deferred. |
+| `std.mem`    | `Alloc`, `Realloc`, `MemCopy`, `MemSet`, generic `Swap<T>` (uses `sizeof(T)` + temp buffer). |
+
+### Changed
+
+- Auto-`&` for `ref` parameters. Calling `xs.Push(7)` (where the param
+  is `ref List<int>`) now passes `&xs` automatically when the arg is
+  a value local. An arg that's already a pointer (`own` / `ref` local)
+  passes through verbatim.
+- Function return type emission: structs no longer emit `-UNKNOWN-`
+  in C. `def fn(): MyStruct` produces `MyStruct fn(...)` correctly.
+- `extern` blocks dedupe by symbol name. Two modules can both declare
+  `def sqrtf(x: float): float;` in their own `extern <math.h>` block
+  without the analyzer rejecting the second.
+- Header path reconstruction in `extern <header>`: the parser was
+  corrupting `<string.h>` to `<str.h>` (and similar for any header
+  whose path contained a Lync keyword spelling). Fixed.
+- Codegen unconditionally emits `#include <stddef.h>` so `size_t` is
+  always in scope when `usize` is used.
+- Template substitution walks embedded mangled names. `def fn<T>(l:
+  ref List<T>)` in a generic body now correctly mangles to
+  `List__int` at int-instantiation, and queues `List__int` for the
+  drain pass.
+- Template substitution walks function-call names too. A generic body
+  that calls `_ListEnsureCap<T>(...)` re-mangles to
+  `_ListEnsureCap__int` at instantiation.
+- `free` accepts a one-level field-access path. `free l.items;` is
+  legal when `l` is a struct value or `ref`/`own` to a struct whose
+  `items` field carries the `own` modifier.
+
+### Tooling
+
+- `--stdlib=<path>` honoured. Resolved by walking up from the
+  compiler exe directory until a `stdlib/` is found, or set
+  explicitly. End-user installs put the stdlib at
+  `<dist>/lync/stdlib/`.
+
+---
 
 ## [0.3.2] - 2026-02-14
 
 ### Added
 
-**Floating Point Support:**
-- Added `float` (32-bit) and `double` (64-bit) data types
-- Support for floating-point literals (e.g., `3.14`, `1.5f`, `1.2e-3`)
-- Automatic type promotion in arithmetic operations (`int` → `float` → `double`)
-- Updated `print` builtin to support floating-point values
+**Floating point support**
 
-**External Function Interface:**
-- Added support for `extern` blocks to declare C functions
-- Syntax: `extern <header.h> { def func(...); }`
-- Enables integration with standard C libraries (like `<math.h>`)
+- `float` (32-bit) and `double` (64-bit) data types.
+- Floating-point literals: `3.14`, `1.5f`, `1.2e-3`.
+- Automatic widening promotion: `int` -> `float` -> `double`.
+- `print` accepts floats and doubles.
 
-**Character Literals:**
-- Support for character literals: `'a'`, `'\n'`, `'\t'`, etc.
-- Escape sequences: `\n`, `\t`, `\\`, `\'`, `\0`
+**External function interface**
 
-**String Mutation:**
-- `str[i] = 'c'` allowed for mutable strings
-- Enables in-place string modification
+- `extern <header.h> { def fn(...); }` declares C library functions.
+- Enables interop with `<math.h>`, `<stdlib.h>`, etc.
 
-**String Library:**
-- Added standard string library (`LyncLibs/strings.lync`)
-- Functions: `concat`, `clone`, `equals`, `substring`, `to_upper`, `to_lower`
+**Character literals**
 
-### Changed
+- `'a'`, `'\n'`, `'\t'`, etc. with escape sequences `\n` `\t` `\\`
+  `\'` `\0`.
 
-- Optimized `own string` codegen to `char*` (removed double indirection)
+**String mutation**
 
-### Fixed
+- `str[i] = 'c'` allowed when `str` has been allocated as `own
+  string`.
 
-- Parsing of `extern` blocks causing issues with subsequent code
-- `print` function handling of mixed types
+**String library**
 
----
+- `LyncLibs/strings.lync` with `concat`, `clone`, `equals`,
+  `substring`, `to_upper`, `to_lower`.
 
-## [0.3.1] - 2026-02-13
-
-### Added
-
-**File Include System:**
-- `include` directive for importing functions from other files
-- Wildcard imports: `include module.*;`
-- Specific imports: `include module.function;`
-- Compile-time import validation
-- Automatic file resolution relative to current file
-
-**VS Code Extension:**
-- Version 0.3.1 with support for `include` statements
-- Autocompletion for local `.lync` files
-- Syntax highlighting for module paths
-
----
-
-## [0.2.3] - 2026-02-13
-
-### Added
-
-**Compile-Time Bounds Checking:**
-- Validates constant indices on constant-sized arrays at compile time
-- Detects out-of-bounds access: `arr[6]` when array size is 5
-- Detects negative indices: `arr[-1]`
-- Provides helpful error messages with valid index ranges
-- Zero runtime overhead (compile-time only)
-
-**Optional Array Initialization:**
-- VLAs can now be declared without initialization: `arr: int[size];`
-- Non-array variables still require initialization
-
-**Compile-Time VLA Validation:**
-- Prevents VLA initialization (enforces C language limitation)
-- Stack arrays with variable size cannot use array literal initialization
-- Clear error messages direct users to use constant sizes or heap allocation
-
-### Fixed
-
-- Critical segfault when declaring non-array variables (NULL dereference in arraySize analyzer)
-- Array allocation generating garbage values instead of proper size expressions
-- Format string bugs in array size mismatch error messages
-- Stack arrays now properly emit variable-sized array expressions
-- Heap arrays now properly emit size expressions in malloc calls
-- `length()` function incorrectly rejecting constant-sized arrays (type comparison bug)
-- Array size extraction checking wrong type (analyzed type vs expression type)
-
-### Changed
-
-- Integer type now maps to C `int` instead of `int64_t` for simplicity
-- Array sizes can now be runtime variables (e.g., `arr: int[x]` where x is computed)
-- Improved codegen for array declarations to handle both constant and variable sizes
-- Parser now allows optional initialization for arrays (required for non-arrays)
-- Analyzer properly handles uninitialized VLAs using VOID_E placeholder
-
----
-
-## [0.2.2] - 2026-02-13
-
-### Added
-
-**Array Support:**
-- Stack arrays: `arr: int[5] = {1, 2, 3, 4, 5};`
-- Heap arrays: `arr: own int[5] = alloc int[5];`
-- Element access: `arr[index]`
-- Element assignment: `arr[index] = value;`
-- `length(arr)` built-in for stack arrays (compile-time constant)
-- Direct array assignment blocked to prevent accidental copies
-- Arrays of owned pointers with cascading free
-
-**Reallocation After Free:**
-- Freed variables can be reassigned with `alloc`
-- State transitions from `FREED` → `ALIVE` automatically
-- Example: `free ptr; ptr = alloc 20;`
-
-### Fixed
-
-- Critical buffer overflow in `declare()` (scope reallocation happened after write)
-- Format string crashes (using %s with enum integers)
-- NULL pointer dereference in ref variable handling
-- Missing ALLOC_E codegen case
-- Missing expression cases in AST printer
-
----
-
-## [0.2.1] - 2026-02-13
-
-### Added
-
-**Immutability Support:**
-- `const` keyword for immutable variables
-- Syntax: `const x: int = 10;`
-- Assignment to const variables triggers compile error
-- Const parameters in function signatures: `def foo(const x: int): void`
-- Attempting to assign to const parameters triggers compile error
-- Automatic const propagation for references
-  - References inherit const-ness from their owner
-  - Prevents modifying const data through borrowed references
-  - Example: `const x: own int = alloc 5; r: ref int = x;` makes `r` implicitly const
-
-### Fixed
-
-- Parser function parameter validation logic (incorrect use of OR instead of AND)
-
----
-
-## [0.2.0] - 2026-02-13
-
-### Added
-
-**Module System:**
-- Include statement with wildcard imports: `include std.io.*;`
-- Specific imports: `include std.io.read_int;`
-- Compile-time import validation
-
-**Standard Library - `std.io` Module:**
-- Five I/O functions: `read_int()`, `read_str()`, `read_bool()`, `read_char()`, `read_key()`
-- All return nullable types (`own? T`)
-
-**Char Type:**
-- `char` primitive type
-
-**Conditional Code Generation:**
-- Only emit imported functions
-
-### Fixed
-
-- Critical use-after-free crash in codegen (FuncTable freed too early)
-- Critical uninitialized Symbol fields causing crashes
-- Function name mangling mismatch between declarations and calls
-
----
-
-## [0.1.0] - 2026-02-11
-
-### Added
-
-**Nullable Types:**
-- Pattern matching with `own? int`, `ref? int`
-- Safe null handling with `some` and `null` patterns
-
-**Reference Ownership Tracking:**
-- Prevent dangling refs
-- Lifetime validation
-
-**Enhanced Diagnostics:**
-- Print statement with string literals
-- ANSI color output
-- Error collector system (batch up to 20 errors)
-
----
-
-## [0.0.1] - 2026-02-09
-
-**Initial Release**
-
-### Core Features
-
-- Variables, functions, control flow
-- Ownership system (`own`, `ref`, `alloc`, `free`)
-- Compile-time ownership state tracking
-- Memory leak detection
-- Double-free detection
-- Use-after-free detection
-- Transpiles to C with automatic compiler detection
-
----
-
-For detailed changes in each version, see the commit history on [[GitHub](https://github.com/TheHeliPilot/lync)](https://github.com/TheHeliPilot/lync).
+(See git history for the full timeline of earlier releases.)

@@ -1,70 +1,102 @@
-# Welcome to the Lync Programming Language Wiki
+# Lync Programming Language
 
-Lync is a systems programming language with manual memory management, compile-time ownership tracking, and pattern matching. It transpiles to C for maximum compatibility while providing modern safety features.
+Lync is a small systems language that transpiles to C. It was built to
+power the Zues game engine's project DLLs but is independent of it.
+The compiler is one binary (`lync.exe`), the standard library is a
+dozen `.lync` files, and the output is plain C99 you can read.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Language: C](https://img.shields.io/badge/Language-C-gray.svg)
-![Standard: C23](https://img.shields.io/badge/Standard-C23-green.svg)
-![Version: 0.3.2](https://img.shields.io/badge/Version-0.3.2-orange.svg)
+![Standard: C99](https://img.shields.io/badge/Output-C99-green.svg)
+![Version: 0.4](https://img.shields.io/badge/Version-0.4-orange.svg)
 
-**File extension:** `.lync`
+File extension: `.lync`
 
-## Key Features
+## What Lync gives you
 
-- **Manual Memory Control** - Explicit `alloc` and `free` for heap management
-- **Ownership System** - Zero-cost, compile-time tracking of resource ownership
-- **Safety Guarantees** - Prevents memory leaks, double frees, and use-after-free errors
-- **Nullable Types** - Safe handling with `?` and exhaustive pattern matching
-- **C Interoperability** - Transpiles to standard C23 for wide compatibility
+- **Static types with explicit annotations.** No surprise inference.
+- **Manual memory + ownership tracking.** `own` and `ref` modifiers,
+  `alloc` / `free` keywords, compile-time double-free / use-after-free
+  protection.
+- **Nullable types.** `T?` postfix or `own?` / `ref?` prefix; unwrap
+  with `match`.
+- **Pattern matching.** `match expr { some(p): ...; null: ...; }`,
+  value patterns, default arms.
+- **Templates.** `def name<T>(...)` and `Name<T>: struct {...}`,
+  C++-style monomorphisation, zero runtime cost.
+- **Function overloading.** Same name, different parameter types ->
+  distinct C symbols via name mangling.
+- **Method-style call.** `xs.Push(7)` resolves to `ListPush<int>(xs, 7)`
+  by receiver type. No classes, no vtables -- just a naming convention
+  the compiler honours.
+- **C interop.** `extern <header.h> { def fn(...); }` declares libc /
+  any C library symbol; codegen emits a real forward decl + a real
+  call.
 
-## Example Programs
+## Hello World
 
-### Hello World
-```c
+```lync
 def main(): int {
     print("Hello, world!");
     return 0;
 }
 ```
 
-### Ownership in Action
-```c
+```
+lync hello.lync
+./hello
+```
+
+## Containers, the short version
+
+```lync
+include std.list.*;
+include std.math.*;
+
 def main(): int {
-    ptr: own int = alloc 42;
-    print("Value:", ptr);
-    free ptr;
-    return 0;
+    xs: List<int> = ListNew<int>(4);
+    xs.Push(7);                        // method-style call
+    xs.Push(11);
+    xs.Push(13);
+    xs.Set(0, 99);
+    n: int = xs.count;                 // 3
+    xs.Free();                         // releases the buffer
+
+    m: int = Max<int>(3, 9);           // generic, monomorphised
+    return n + m;                      // 12
 }
 ```
 
-### Pattern Matching with Nullable Types
-```c
-include std.io.read_int;
+## Owned pointers and pattern matching
+
+```lync
+extern <stdlib.h> { def malloc(n: usize): own ptr; }
 
 def main(): int {
-    print("Enter a number:");
-    num: own? int = read_int();
-
-    match num {
-        some(n): {
-            print("You entered:", n);
-        }
-        null: {
-            print("Invalid input");
-        }
+    p: own? int = alloc 42;
+    match p {
+        some(v): { print("got", v); }
+        null:    { print("alloc failed"); }
     };
-
-    free num;
+    free p;
     return 0;
 }
 ```
 
 ## Resources
 
-- [GitHub Repository](https://github.com/TheHeliPilot/lync)
-- [Issue Tracker](https://github.com/TheHeliPilot/lync/issues)
-- [License (MIT)](https://github.com/TheHeliPilot/lync/blob/main/LICENSE)
+- Repo: https://github.com/TheHeliPilot/LyncLang
+- Issues: https://github.com/TheHeliPilot/LyncLang/issues
+- Standard library: `<install>/stdlib/std.*.lync`
 
-## Community
+## Where to next
 
-Questions or feedback? Open an issue on GitHub or reach out to [@TheHeliPilot](https://github.com/TheHeliPilot).
+- [[Quick Start]] -- install, hello-world, build a real project
+- [[Types and Variables]] -- every primitive, declaration syntax
+- [[Functions]] -- params, returns, generics, overloading
+- [[Structs]] -- struct decl, fields, ownership, method-style call
+- [[Pattern Matching]] -- nullable unwrap and value matching
+- [[Ownership System]] -- the `own` / `ref` model end-to-end
+- [[Memory Management]] -- alloc / free, sizeof, addr_of, ptr arithmetic
+- [[Module System]] -- `include`, std.* lookup, --stdlib path
+- [[Changelog]] -- what changed in v0.4
+- [[Roadmap]] -- what's next

@@ -1,524 +1,148 @@
+# Pattern matching
 
+`match` discriminates on a value and runs the arm that fits. Two
+forms: as a statement (the common case) and as an expression.
 
-Pattern matching in Lync provides exhaustive, type-safe handling of values. It's especially powerful with nullable types for safe null checking.
+## Match on a nullable
 
-## Basic Match Statement
+The most common shape. Unwraps a nullable pointer.
 
-### Syntax
+```lync
+x: own? int = alloc 42;
 
-```c
-match expression {
-    pattern1: {
-        // code
-    }
-    pattern2: {
-        // code
-    }
-    _: {
-        // fallback
-    }
-};
-```
-
-Note the semicolon after the closing brace.
-
-### Integer Matching
-
-```c
-def describe_number(x: int): void {
-    match x {
-        0: {
-            print("zero");
-        }
-        1: {
-            print("one");
-        }
-        2: {
-            print("two");
-        }
-        _: {
-            print("other number");
-        }
-    };
-}
-
-def main(): int {
-    describe_number(0);  // "zero"
-    describe_number(1);  // "one"
-    describe_number(42); // "other number"
-    return 0;
-}
-```
-
-## Nullable Type Matching
-
-The most common use of pattern matching is with nullable types.
-
-### Basic Nullable Match
-
-```c
-def main(): int {
-    value: own? int = alloc 42;
-    
-    match value {
-        some(n): {
-            print("Value:", n);  // n is unwrapped int
-        }
-        null: {
-            print("No value");
-        }
-    };
-    
-    free value;
-    return 0;
-}
-```
-
-### Unwrapping with `some(name)`
-
-The `some(n)` pattern unwraps the nullable value:
-
-```c
-ptr: own? int = alloc 100;
-
-match ptr {
-    some(unwrapped): {
-        // unwrapped is a ref int (not own? int)
-        print("Got:", unwrapped);
-        x: int = unwrapped * 2;
-    }
-    null: {
-        print("Was null");
-    }
-};
-
-free ptr;
-```
-
-## Using with Standard Library
-
-Pattern matching works perfectly with stdlib I/O functions that return nullables:
-
-```c
-include std.io.read_int;
-
-def main(): int {
-    print("Enter a number:");
-    input: own? int = read_int();
-    
-    match input {
-        some(num): {
-            result: int = num * 2;
-            print("Double:", result);
-        }
-        null: {
-            print("Invalid input");
-        }
-    };
-    
-    free input;
-    return 0;
-}
-```
-
-## Multiple Nullable Values
-
-Handle multiple nullable values with nested matching:
-
-```c
-include std.io.*;
-
-def main(): int {
-    print("Enter first number:");
-    a: own? int = read_int();
-    
-    print("Enter second number:");
-    b: own? int = read_int();
-    
-    match a {
-        some(x): {
-            match b {
-                some(y): {
-                    sum: int = x + y;
-                    print("Sum:", sum);
-                }
-                null: {
-                    print("Second input invalid");
-                }
-            };
-        }
-        null: {
-            print("First input invalid");
-        }
-    };
-    
-    free a;
-    free b;
-    return 0;
-}
-```
-
-## Flow-Sensitive Unwrapping
-
-After matching, the compiler knows the value is non-null in that branch:
-
-```c
-def process(value: own? int): void {
-    match value {
-        some(n): {
-            // Compiler knows n is not null here
-            x: int = n + 10;
-            y: int = n * 2;
-            
-            if (n > 50) {
-                print("Large value");
-            }
-        }
-        null: {
-            // Compiler knows value is null here
-            print("No value to process");
-        }
-    };
-}
-```
-
-## Pattern Matching vs. Manual Null Checks
-
-### Without Pattern Matching
-
-```c
-value: own? int = read_int();
-
-if (some(value)) {
-    print(value);  // unwrapped inside of this if
-}
-```
-
-### With Pattern Matching
-
-```c
-value: own? int = read_int();
-
-match value {
-    some(n): {
-        print(n);  // OK: n is unwrapped
-    }
-    null: {
-        print("No value");
-    }
-};
-```
-
-## Default Branch
-
-The `_` branch matches anything not covered by other patterns:
-
-```c
-def categorize(x: int): void {
-    match x {
-        0: {
-            print("zero");
-        }
-        1: {
-            print("one");
-        }
-        2: {
-            print("two");
-        }
-        _: {
-            print("other:", x);
-        }
-    };
-}
-```
-
-## Exhaustiveness **Status:** 🚧 Under Development -> for now only needs to have '_' (default) branch
-
-Pattern matching on nullable types must handle both cases:
-
-```c
-// Error: missing null case
-value: own? int = alloc 42;
-match value {
-    some(n): {
-        print(n);
-    }
-    // Compiler error: null case not handled
-};
-
-// Correct: both cases handled
-match value {
-    some(n): {
-        print(n);
-    }
-    null: {
-        print("No value");
-    }
-};
-```
-
-## Early Returns
-
-Use pattern matching with early returns for cleaner code:
-
-```c
-def process_input(): int {
-    print("Enter a number:");
-    input: own? int = read_int();
-    
-    match input {
-        some(n): {
-            result: int = n * 2;
-            free input;
-            return result;
-        }
-        null: {
-            free input;
-            return -1;  // Error value
-        }
-    };
-}
-```
-
-## Nullable References
-
-Pattern matching works with nullable references too:
-
-```c
-def find_value(arr: [5] int, target: int): ref? int {
-    for (i: 0 to 4) {
-        if (arr[i] == target) {
-            return arr[i];  // Returns reference
-        }
-    }
-    return null;
-}
-
-def main(): int {
-    numbers: [5] int = {10, 20, 30, 40, 50};
-    result: ref? int = find_value(numbers, 30);
-    
-    match result {
-        some(r): {
-            print("Found:", r);
-        }
-        null: {
-            print("Not found");
-        }
-    };
-    
-    return 0;
-}
-```
-
-## Common Patterns
-
-### Optional Return Values
-
-```c
-def try_divide(a: int, b: int): own? int {
-    if (b == 0) {
-        return null;
-    }
-    return alloc (a / b);
-}
-
-def main(): int {
-    result: own? int = try_divide(10, 2);
-    
-    match result {
-        some(n): {
-            print("Result:", n);
-        }
-        null: {
-            print("Cannot divide by zero");
-        }
-    };
-    
-    free result;
-    return 0;
-}
-```
-
-### Resource Acquisition
-
-```c
-include std.io.read_str;
-
-def main(): int {
-    print("Enter filename:");
-    filename: own? string = read_str();
-    
-    match filename {
-        some(name): {
-            print("Opening:", name);
-            // Open file with name...
-        }
-        null: {
-            print("No filename provided");
-        }
-    };
-    
-    free filename;
-    return 0;
-}
-```
-
-### Chained Operations
-
-```c
-include std.io.read_int;
-
-def process_number(x: int): own? int {
-    if (x < 0) {
-        return null;
-    }
-    return alloc (x * 2);
-}
-
-def main(): int {
-    print("Enter a number:");
-    input: own? int = read_int();
-    
-    match input {
-        some(n): {
-            result: own? int = process_number(n);
-            
-            match result {
-                some(r): {
-                    print("Result:", r);
-                }
-                null: {
-                    print("Processing failed");
-                }
-            };
-            
-            free result;
-        }
-        null: {
-            print("Invalid input");
-        }
-    };
-    
-    free input;
-    return 0;
-}
-```
-
-## Match Expressions
-
-Pattern matching is a statement, not an expression (yet):
-
-```c
-// Not supported (yet)
-result: int = match value {
-    some(n): n * 2,
-    null: 0
-};
-
-// Current approach
-result: int = 0;
-match value {
-    some(n): {
-        result = n * 2;
-    }
-    null: {
-        result = 0;
-    }
-};
-```
-
-## Boolean Matching
-
-Standard `if` statements are preferred for booleans:
-
-```c
-// Prefer if statement
-alive: bool = true;
-if (alive) {
-    print("Alive");
-} else {
-    print("Dead");
-}
-
-// Match works but is verbose
-match alive {
-    true: {
-        print("Alive");
-    }
-    false: {
-        print("Dead");
-    }
-};
-```
-
-## Limitations
-
-### No Partial Patterns
-
-Can't match ranges or conditions (yet):
-
-```c
-// Not supported
 match x {
-    0 to 10: {  // Error
-        print("Small");
-    }
-    _: {
-        print("Large");
-    }
+    some(v): { print("got", v); }
+    null:    { print("nothing"); }
 };
+```
 
-// Use if statement instead
-if (x >= 0 && x <= 10) {
-    print("Small");
-} else {
-    print("Large");
+Inside `some(v): { ... }`, `v` is non-null and has the underlying
+type. The compiler refuses to use a nullable value outside a `match`
+or an `if (some(...))` shorthand; this is the safety guarantee
+enforced by [[Nullable Types]].
+
+The discriminant itself does NOT need to be unwrapped first -- the
+match IS the unwrap. (Earlier versions errored on the discriminant
+lookup; fixed in v0.4.)
+
+## Single-statement arms
+
+Each arm body can be a single statement (no braces) or a block.
+
+```lync
+match x {
+    some(v): print("got", v);
+    null:    print("nothing");
+};
+```
+
+Equivalent to:
+
+```lync
+match x {
+    some(v): { print("got", v); }
+    null:    { print("nothing"); }
+};
+```
+
+Use the block form when an arm has more than one statement.
+
+## Match on a value
+
+Patterns can be primitive constants:
+
+```lync
+def describe(n: int): void {
+    match n {
+        0: print("zero");
+        1: print("one");
+        default: print("other");
+    };
 }
 ```
 
-### No Guard Clauses
+Wildcards and `default` accept anything that isn't matched by an
+explicit arm. Without a `default`, every possible value must be
+covered (or the analyzer warns).
 
-Can't add conditions to patterns (yet):
+## Nested binding
 
-```c
-// Not supported
-match value {
-    some(n) if n > 0: {  // Error
-        print("Positive");
+```lync
+match a {
+    some(v): {
+        match b {
+            some(w): print(v + w);
+            null:    print("b missing");
+        };
     }
-    _: {
-        print("Other");
-    }
-};
-
-// Use nested if instead
-match value {
-    some(n): {
-        if (n > 0) {
-            print("Positive");
-        }
-    }
-    null: {
-        print("Null");
-    }
+    null: print("a missing");
 };
 ```
 
-## Future Features
+`v` is in scope for the inner arm body.
 
-Planned enhancements to pattern matching:
+## Trailing semicolon
 
-- Range patterns: `1 to 10:`
-- Boolean patterns: `true:` and `false:` branches
-- Exhaustiveness checking warnings
-- Unreachable pattern warnings
-- Guard clauses: `some(n) if n > 0:`
+Match-as-statement requires a `;` after the closing `}`:
 
-## Related Pages
+```lync
+match x { some(v): foo(v); null: bar(); };
+```
 
-- [[Nullable Types]] - Working with optional values
-- [[Ownership System]] - Managing nullable owned pointers
-- [[Control Flow]] - Alternative conditional constructs
-- [[Functions]] - Returning nullable types
-- [[Module System]] - Using stdlib nullable functions
+This is intentional and matches Lync's expression-level convention
+(every statement ends with `;`).
+
+## Match as an expression
+
+The match expression form returns a value. Each arm body is a single
+expression:
+
+```lync
+label: string = match n {
+    0: "zero";
+    1: "one";
+    default: "other";
+};
+```
+
+All arms must produce values of the same type. Use a block-form
+match-as-statement when arms need multiple side effects.
+
+## What is in scope inside an arm
+
+- The bound variable from `some(v)` (if present).
+- All variables that were in scope before the `match`.
+- Modifications to outer locals are visible after the match
+  completes.
+
+```lync
+hit: int = 0;
+match xs.Get(i) {
+    some(p): hit = 1;
+    null:    hit = 0;
+};
+print(hit);                        // visible
+```
+
+## Exhaustiveness
+
+For a nullable, the compiler requires both a `some` and a `null`
+arm (or a `default`). Missing one produces an error.
+
+For value patterns, missing arms only warn; runtime hits a `default`
+or falls through with no effect if no `default` is present.
+
+## Limits in v0.4
+
+- Tagged unions (sum types) and matching on multiple variants are
+  not supported; planned for a future release. Current value-match
+  is single-discriminant equality.
+- No range patterns (`1..5`). Use chained `if` for now.
+- No guard clauses (`some(v) if v > 0:`). Use a nested `if` inside
+  the arm body.
+
+## Related
+
+- [[Nullable Types]] -- `some(v)` / `null` semantics
+- [[Control Flow]] -- `if` / `while` / `for`
+- [[Functions]] -- using `match` on function returns

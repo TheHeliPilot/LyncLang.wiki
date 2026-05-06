@@ -1,551 +1,163 @@
+# Module system
 
-Lync's module system allows you to split code across multiple files and import functions selectively. This enables better code organization and reusability.
+Lync compiles a single program at a time. The entry file is what
+you pass to `lync`; everything else is pulled in by `include`. The
+standard library lives at a configurable `--stdlib` path and is
+imported through the `std.*` namespace.
 
-## The `include` Statement
+## `include` keyword
 
-### Basic Syntax
+Three forms:
 
-```c
-include path.to.module.*;
+```lync
+include other.*;          // pull every top-level def + struct from other.lync
+include other.foo;        // pull only `foo`
+include std.math.*;       // stdlib module, pulls every public def
 ```
 
-- Paths use dots (`.`) as separators
-- Dots represent directory structure
-- The `.lync` extension is added automatically
-- Use `*` to import all functions or specify individual functions
+Paths are resolved as filenames:
 
-## Import Modes
+- `other.*`     -> `other.lync` in the same directory as the importer
+- `pkg.sub.*`   -> `pkg/sub.lync` (dot becomes path separator) OR
+                   `pkg.sub.lync` flat under stdlib root
+- `std.math.*`  -> `<stdlib>/std.math.lync`
 
-### Wildcard Import
+The compiler walks every included file and compiles the lot as one
+program. Re-included modules are de-duplicated.
 
-Import all functions from a module:
+## `std.*` namespace
 
-```c
-include utils.math.*;
+The Lync standard library is a directory of `std.*.lync` files
+shipped alongside `lync.exe`. v0.4 ships:
+
+| Module       | What it covers                                  |
+| ------------ | ----------------------------------------------- |
+| `std.math`   | Sqrt / Sin / Cos / Pi / Min / Max / Clamp / ... |
+| `std.list`   | Generic `List<T>` container                     |
+| `std.string` | String helpers (length / equality / search)     |
+| `std.hash`   | HashInt / HashStr                               |
+| `std.mem`    | Alloc / Realloc / MemCopy / MemSet / Swap<T>    |
+
+```lync
+include std.list.*;
+include std.math.*;
+
+def main(): int {
+    xs: List<int> = ListNew<int>(4);
+    xs.Push(7);
+    return Max<int>(xs.count, 1);
+}
 ```
 
-This imports every function defined in `utils/math.lync`.
+## Single-name imports
 
-### Specific Import
+Pull just the names you use:
 
-Import only specific functions:
-
-```c
-include utils.math.square;
-include utils.math.cube;
+```lync
+include std.math.Sqrt;
+include std.math.Clamp;
 ```
 
-This imports only `square` and `cube` from `utils/math.lync`.
+Useful for keeping the namespace tidy in larger projects.
 
-## File Structure
+## Where the compiler looks for `std.*`
 
-### Path Resolution
+Two ways to set the stdlib root:
 
-Paths are relative to the current file.
+1. **`--stdlib=<path>` flag** on the `lync` command line.
+2. **Sibling `stdlib/`** next to the `lync.exe` binary
+   (the auto-fallback when `--stdlib` isn't passed).
 
-**Example structure:**
+If neither resolves, `include std.math.*;` fails with a "module not
+found" error.
+
+The Zues editor passes `--stdlib=...` automatically; standalone
+users either set the flag in their build script or drop `lync.exe`
++ `stdlib/` next to each other.
+
+## Authoring your own modules
+
+Any `.lync` file is importable. Put it in your project src/ and
+include it by name:
+
 ```
 project/
-├── main.lync
-└── utils/
-    └── math.lync
+  main.lync
+  src/
+    physics.lync
+    inventory.lync
 ```
 
-**In `main.lync`:**
-```c
-include utils.math.*;
-```
+`main.lync`:
 
-This resolves to `utils/math.lync` relative to `main.lync`.
-
-### Nested Directories
-
-**Structure:**
-```
-project/
-├── main.lync
-└── lib/
-    └── helpers/
-        └── string.lync
-```
-
-**In `main.lync`:**
-```c
-include lib.helpers.string.*;
-```
-
-This resolves to `lib/helpers/string.lync`.
-
-## Standard Library
-
-Lync includes a standard library with I/O functions.
-
-### `std.io` Module
-
-Located at `LyncLibs/std/io.lync` in the Lync installation.
-
-**Available functions:**
-
-```c
-// Read functions return nullable owned pointers
-read_int(): own? int
-read_str(): own? string
-read_bool(): own? bool
-read_char(): own? char
-read_key(): own? char
-```
-
-### Using Standard Library
-
-```c
-include std.io.*;
+```lync
+include src.physics.*;
+include src.inventory.*;
 
 def main(): int {
-    print("Enter your name:");
-    name: own? string = read_str();
-    
-    match name {
-        some(n): {
-            print("Hello,", n);
-        }
-        null: {
-            print("No input");
-        }
-    };
-    
-    free name;
+    StepPhysics(0.016);
     return 0;
 }
 ```
 
-### Selective Import
+There are no module-level visibility modifiers in v0.4: every
+top-level `def` and `struct` is exported. Use a `_`-prefixed name
+convention (`_HelperFn`) to signal "internal -- don't use externally"
+without the compiler enforcing it.
 
-```c
-include std.io.read_int;
-include std.io.read_str;
+## Templates and includes
 
-def main(): int {
-    // Only read_int and read_str available
-    num: own? int = read_int();
-    text: own? string = read_str();
-    
-    // ...
-    
-    free num;
-    free text;
-    return 0;
+A struct or function template defined in module A is available for
+instantiation by module B as long as B includes A. The instantiation
+runs once per (template, type-args) tuple regardless of how many
+modules reference it.
+
+When `List<int>` first instantiates, the compiler also instantiates
+every function template named `List*` against `int` -- so
+`xs.Push(7)` resolves the same way no matter which module first
+forced the instantiation. See [[Functions]] for the full method-call
+dispatch rules.
+
+## `extern <header.h>` blocks
+
+Not strictly part of the module system, but they declare external C
+symbols the same way `include` declares Lync symbols:
+
+```lync
+extern <stdio.h> {
+    def printf(fmt: string, x: int): int;
+}
+
+extern <stdlib.h> {
+    def malloc(n: usize): ptr;
 }
 ```
 
-## Creating Modules
+Two modules can both `extern`-declare the same C symbol with the
+same signature; the compiler dedupes by name.
 
-### Simple Module
+## Compile invocation
 
-**File: `utils/math.lync`**
-```c
-def square(x: int): int {
-    return x * x;
-}
-
-def cube(x: int): int {
-    return x * x * x;
-}
 ```
-
-**File: `main.lync`**
-```c
-include utils.math.*;
-
-def main(): int {
-    x: int = square(5);   // 25
-    y: int = cube(3);     // 27
-    
-    print(x, y);
-    return 0;
-}
-```
-
-### Module with Dependencies
-
-Modules can include other modules:
-
-**File: `lib/advanced.lync`**
-```c
-include lib.basic.*;
-
-def advanced_operation(x: int): int {
-    return basic_operation(x) * 2;
-}
-```
-
-**File: `lib/basic.lync`**
-```c
-def basic_operation(x: int): int {
-    return x + 10;
-}
-```
-
-**File: `main.lync`**
-```c
-include lib.advanced.*;
-
-def main(): int {
-    result: int = advanced_operation(5);
-    print(result);  // (5 + 10) * 2 = 30
-    return 0;
-}
-```
-
-## Compilation
-
-The compiler automatically includes all referenced files.
-
-### Single Command
-
-```bash
 lync main.lync
+lync main.lync --stdlib=C:/LyncLang/stdlib
+lync main.lync --output=mygame.exe
 ```
 
-This compiles `main.lync` and all included modules into a single executable.
-
-### How It Works
-
-1. Compiler reads `main.lync`
-2. Finds `include` statements
-3. Resolves file paths
-4. Parses included files
-5. Generates code for all functions
-6. Links everything together
-
-## String Library Example
-
-Lync includes a string manipulation library.
-
-**File: `LyncLibs/strings.lync`**
-```c
-def concat(a: string, b: string): own string {
-    // Concatenate two strings
-}
-
-def clone(s: string): own string {
-    // Create a copy of a string
-}
-
-def equals(a: string, b: string): bool {
-    // Compare two strings
-}
-
-def substring(s: string, start: int, length: int): own string {
-    // Extract substring
-}
-
-def to_upper(s: string): own string {
-    // Convert to uppercase
-}
-
-def to_lower(s: string): own string {
-    // Convert to lowercase
-}
-```
-
-**Usage:**
-```c
-include strings.*;
-
-def main(): int {
-    a: string = "Hello";
-    b: string = " World";
-    
-    result: own string = concat(a, b);
-    print(result);  // "Hello World"
-    
-    free result;
-    return 0;
-}
-```
-
-## Organization Best Practices
-
-### Grouping by Functionality
-
-```
-project/
-├── main.lync
-└── utils/
-    ├── math.lync
-    ├── string.lync
-    └── file.lync
-```
-
-### Layered Architecture
-
-```
-project/
-├── main.lync
-├── ui/
-│   └── display.lync
-├── logic/
-│   └── game.lync
-└── data/
-    └── storage.lync
-```
-
-### Feature-Based Organization
-
-```
-project/
-├── main.lync
-├── player/
-│   ├── movement.lync
-│   └── inventory.lync
-└── enemy/
-    ├── ai.lync
-    └── combat.lync
-```
-
-## Common Patterns
-
-### Utility Functions
-
-**File: `utils/helpers.lync`**
-```c
-def clamp(value: int, min: int, max: int): int {
-    if (value < min) {
-        return min;
-    }
-    if (value > max) {
-        return max;
-    }
-    return value;
-}
-
-def abs(x: int): int {
-    if (x < 0) {
-        return -x;
-    }
-    return x;
-}
-```
-
-**Usage:**
-```c
-include utils.helpers.*;
-
-def main(): int {
-    x: int = clamp(150, 0, 100);  // 100
-    y: int = abs(-42);             // 42
-    return 0;
-}
-```
-
-### Constants Module
-
-**File: `config/constants.lync`**
-```c
-def get_max_health(): int {
-    return 100;
-}
-
-def get_player_speed(): double {
-    return 5.0;
-}
-
-def get_grid_size(): int {
-    return 8;
-}
-```
-
-**Usage:**
-```c
-include config.constants.*;
-
-def main(): int {
-    health: int = get_max_health();
-    print("Max health:", health);
-    return 0;
-}
-```
-
-### Type Definitions (Future)
-
-When structs are supported:
-
-```c
-// types/player.lync
-Player: struct {
-    health: int;
-    name: string;
-}
-
-// main.lync
-include types.player.*;
-
-def main(): int {
-    p: own Player = alloc Player;
-    p.health = 100;
-    free p;
-    return 0;
-}
-```
-
-## Import Resolution
-
-### Search Order
-
-1. Current directory
-2. Relative to current file
-3. Standard library path (`LyncLibs/`)
-
-### Standard Library Location
-
-The compiler looks for standard library in:
-- `LyncLibs/` in the Lync installation directory
-- `LyncLibs/` in the current project (if present)
-
-### Custom Library Path
-
-Currently not supported, but planned:
-
-```bash
-# Future feature
-lync main.lync --lib-path /path/to/libraries
-```
-
-## Limitations
-
-### Current Limitations
-
-1. **No circular imports** - Module A cannot include Module B if B includes A
-2. **Single file per module** - Each module is a single `.lync` file
-3. **No namespace control** - All imported functions are in global scope
-4. **No selective export** - All functions in a module can be imported
-
-### Workarounds
-
-**Avoid circular dependencies:**
-```
-// Bad
-// a.lync includes b.lync
-// b.lync includes a.lync
-
-// Good: Extract common code
-// common.lync has shared functions
-// a.lync includes common.lync
-// b.lync includes common.lync
-```
-
-## Error Messages
-
-### File Not Found
-
-```c
-include missing.module.*;
-```
-
-Error:
-```
-error: cannot find module 'missing.module'
-  --> main.lync:1:9
-   |
- 1 | include missing.module.*;
-   |         ^^^^^^^^^^^^^^ module not found
-   |
-   = help: ensure the file 'missing/module.lync' exists
-```
-
-### Function Not Found
-
-```c
-include utils.math.nonexistent;
-```
-
-Error:
-```
-error: function 'nonexistent' not found in module 'utils.math'
-  --> main.lync:1:9
-   |
- 1 | include utils.math.nonexistent;
-   |                    ^^^^^^^^^^^ function not found
-   |
-   = note: available functions: square, cube, sqrt
-```
-
-## Best Practices
-
-### Module Size
-
-Keep modules focused and reasonably sized:
-
-```c
-// Good: focused module
-// math.lync
-def add(a: int, b: int): int { }
-def multiply(a: int, b: int): int { }
-
-// Avoid: too many unrelated functions
-// utils.lync
-def add(a: int, b: int): int { }
-def read_file(path: string): own string { }
-def play_sound(name: string): void { }
-```
-
-### Naming Conventions
-
-Use descriptive module names:
-
-```c
-// Good
-include player.movement.*;
-include enemy.ai.*;
-include utils.math.*;
-
-// Avoid
-include stuff.*;
-include helpers.*;
-include utils.*;
-```
-
-### Selective Imports
-
-Import only what you need:
-
-```c
-// Good: specific imports
-include std.io.read_int;
-include std.io.read_str;
-
-// Less ideal: importing everything
-include std.io.*;
-```
-
-### Documentation
-
-Document your modules:
-
-```c
-// File: utils/math.lync
-// Mathematical utility functions for common operations
-
-def square(x: int): int {
-    // Returns the square of x
-    return x * x;
-}
-```
-
-## Future Features
-
-Planned improvements to the module system:
-
-- **Export control** - Mark functions as public/private
-- **Namespaces** - Prefix imported functions (e.g., `math.square()`)
-- **Module initialization** - Run code when module is imported
-- **Circular import detection** - Better error messages
-- **Package manager** - Download and manage external modules
-
-## Related Pages
-
-- [[Installation]] - Setting up the standard library
-- [[Functions]] - Defining functions to export
-- [[Ownership System]] - Passing owned values between modules
-- [[Nullable Types]] - Standard library nullable returns
-- [[CLI Usage]] - Compiling multi-file projects
+See [[CLI Usage]] for all flags.
+
+## Limits in v0.4
+
+- No package manager. To consume third-party Lync code, drop the
+  `.lync` files into your project and `include` them.
+- No incremental compilation; every build re-walks every included
+  file. Acceptable for projects up to a few thousand lines.
+- No selective re-export (`include` always pulls top-level decls; no
+  way to hide a name from your own module's importers without
+  prefixing it with `_`).
+
+## Related
+
+- [[Compiler Reference]] -- pipeline + flags
+- [[CLI Usage]] -- command-line examples
+- [[Functions]] -- function templates and overloading

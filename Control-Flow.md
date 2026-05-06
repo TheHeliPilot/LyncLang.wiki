@@ -1,498 +1,175 @@
+# Control flow
 
+Standard if / while / do-while / for, plus `break` and `continue`.
 
-Lync provides standard control flow constructs for conditionals and loops.
+## `if`
 
-## If Statements
-
-### Basic If
-
-```c
-def main(): int {
-    x: int = 10;
-    
-    if (x > 5) {
-        print("x is greater than 5");
-    }
-    
-    return 0;
+```lync
+if (cond) {
+    // ...
 }
 ```
 
-### If-Else
-
-```c
-def main(): int {
-    age: int = 18;
-    
-    if (age >= 18) {
-        print("Adult");
-    } else {
-        print("Minor");
-    }
-    
-    return 0;
+```lync
+if (cond) {
+    // ...
+} else {
+    // ...
 }
 ```
 
-### If-Else If-Else
+Chained:
 
-```c
-def main(): int {
-    score: int = 85;
-    
-    if (score >= 90) {
-        print("Grade: A");
-    } else if (score >= 80) {
-        print("Grade: B");
-    } else if (score >= 70) {
-        print("Grade: C");
-    } else {
-        print("Grade: F");
-    }
-    
-    return 0;
+```lync
+if (cond1) {
+    // ...
+} else if (cond2) {
+    // ...
+} else {
+    // ...
 }
 ```
 
-### Nested If
+The condition must be a `bool` or any integer type (non-zero is
+truthy).
 
-```c
-def main(): int {
-    x: int = 10;
-    y: int = 20;
-    
-    if (x > 5) {
-        if (y > 15) {
-            print("Both conditions met");
-        }
-    }
-    
-    return 0;
+```lync
+count: int = 5;
+if (count) { print("nonzero"); }     // OK -- non-zero int is truthy
+```
+
+Pointer-to-bool conversion is NOT implicit. Use `if (some(p))` for
+nullable pointers (see [[Nullable Types]]) or `if (p != null)` for
+plain pointer null-checks.
+
+## `while`
+
+```lync
+while (cond) {
+    // ...
 }
 ```
 
-## Conditions
-
-### Comparison Operators
-
-```c
-x == y  // Equal
-x != y  // Not equal
-x < y   // Less than
-x <= y  // Less than or equal
-x > y   // Greater than
-x >= y  // Greater than or equal
-```
-
-### Logical Operators
-
-```c
-// AND
-if (x > 5 && y < 10) {
-    print("Both true");
-}
-
-// OR
-if (x == 0 || y == 0) {
-    print("At least one is zero");
-}
-
-// NOT
-if (!(x == 0)) {
-    print("x is not zero");
+```lync
+i: int = 0;
+while (i < 5) {
+    print(i);
+    i = i + 1;
 }
 ```
 
-### Boolean Values
+## `do-while`
 
-```c
-alive: bool = true;
-dead: bool = false;
+Body runs at least once, then re-runs while the condition is true:
 
-if (alive) {
-    print("Still alive");
-}
-
-if (!dead) {
-    print("Not dead");
-}
+```lync
+i: int = 0;
+do {
+    print(i);
+    i = i + 1;
+} while (i < 5);
 ```
 
-## For Loops
+## `for`
 
-### Range-Based For
+Range loop with explicit endpoints (inclusive lower, inclusive upper):
 
-Lync uses `to` for inclusive ranges:
-
-```c
-def main(): int {
-    for (i: 0 to 4) {
-        print(i);
-    }
-    return 0;
+```lync
+for (i: 0 to 4) {
+    print("i =", i);
 }
 ```
 
 Output:
+
 ```
-0
-1
-2
-3
-4
+i = 0
+i = 1
+i = 2
+i = 3
+i = 4
 ```
 
-### Iterating Arrays
+The loop variable type is inferred from the range bounds (always
+integer in v0.4). Use C-style `while` for non-trivial step or
+descending order:
 
-```c
-def main(): int {
-    arr: [5] int = {10, 20, 30, 40, 50};
-    
-    for (i: 0 to 4) {
-        print(arr[i]);
-    }
-    
-    return 0;
+```lync
+i: int = 10;
+while (i > 0) {
+    print(i);
+    i = i - 2;
 }
 ```
 
-### Using `length()`
+## `break` and `continue`
 
-```c
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    len: int = length(arr);
-    
-    for (i: 0 to len - 1) {
-        print(arr[i]);
-    }
-    
-    return 0;
+`break` exits the innermost loop. `continue` skips to the next
+iteration.
+
+```lync
+for (i: 0 to 10) {
+    if (i == 5) { break; }
+    if (i % 2 == 0) { continue; }
+    print(i);                        // 1, 3
 }
 ```
 
-### Countdown Loop
+Both are statements; they end with `;`.
 
-```c
-def main(): int {
-    for (i: 10 to 0) {
-        print(i);
-    }
-    print("Liftoff!");
-    return 0;
+## `return`
+
+Exits the enclosing function. For `void` functions, `return;` with
+no expression is allowed.
+
+```lync
+def find(x: int, n: int): int {
+    if (x == n) { return 0; }
+    return -1;
+}
+
+def log(msg: string): void {
+    if (msg == "") { return; }
+    print(msg);
 }
 ```
 
-### Step Size
+## `match` as control flow
 
-Currently, for loops always increment/decrement by 1. For custom steps, use while:
+`match` is statement and expression; see [[Pattern Matching]]. Quick
+example:
 
-```c
-def main(): int {
-    i: int = 0;
-    while (i < 10) {
-        print(i);
-        i = i + 2;  // Step by 2
-    }
-    return 0;
-}
+```lync
+match xs.Get(i) {
+    some(p): print("found");
+    null:    print("missing");
+};
 ```
 
-## While Loops
+## Truthy values in conditions
 
-### Basic While
+The following are accepted as `bool`-shaped:
 
-```c
-def main(): int {
-    i: int = 0;
-    
-    while (i < 5) {
-        print(i);
-        i = i + 1;
-    }
-    
-    return 0;
-}
-```
+- `bool` literals and expressions.
+- Any integer (`int`, `usize`, `char`); zero is false, anything else
+  is true.
 
-Output:
-```
-0
-1
-2
-3
-4
-```
+These are NOT implicitly bool:
 
-### Infinite Loop with Break
+- Pointers (use `p != null` or `if (some(p))`).
+- Strings (compare with `StrEq` or against another string).
 
-```c
-def main(): int {
-    counter: int = 0;
-    
-    while (true) {
-        print(counter);
-        counter = counter + 1;
-        
-        if (counter >= 5) {
-            break;
-        }
-    }
-    
-    return 0;
-}
-```
+## Limits in v0.4
 
-### Input Loop
+- No `switch` / `case`. Use `match` for value dispatch.
+- No `for` over an iterator object (`for x in xs`); on the roadmap.
+  Use `while` + index for iteration over containers.
+- No labelled `break` / `continue` for nested loops; only the
+  innermost is targeted.
+- No early-exit lambdas / closures.
 
-```c
-include std.io.read_int;
+## Related
 
-def main(): int {
-    total: int = 0;
-    
-    while (true) {
-        print("Enter a number (0 to quit):");
-        input: own? int = read_int();
-        
-        match input {
-            some(n): {
-                if (n == 0) {
-                    free input;
-                    break;
-                }
-                total = total + n;
-            }
-            null: {
-                print("Invalid input");
-            }
-        };
-        
-        free input;
-    }
-    
-    print("Total:", total);
-    return 0;
-}
-```
-
-## Break and Continue
-
-### Break
-
-Exit a loop early:
-
-```c
-def main(): int {
-    for (i: 0 to 10) {
-        if (i == 5) {
-            break;  // Exit loop when i is 5
-        }
-        print(i);
-    }
-    return 0;
-}
-```
-
-Output:
-```
-0
-1
-2
-3
-4
-```
-
-### Continue
-
-Skip to next iteration:
-
-```c
-def main(): int {
-    for (i: 0 to 10) {
-        if (i % 2 == 0) {
-            continue;  // Skip even numbers
-        }
-        print(i);
-    }
-    return 0;
-}
-```
-
-Output:
-```
-1
-3
-5
-7
-9
-```
-
-### Nested Loops with Break
-
-`break` only exits the innermost loop:
-
-```c
-def main(): int {
-    for (i: 0 to 2) {
-        for (j: 0 to 2) {
-            if (j == 1) {
-                break;  // Only breaks inner loop
-            }
-            print(i, j);
-        }
-    }
-    return 0;
-}
-```
-
-Output:
-```
-0 0
-1 0
-2 0
-```
-
-## Early Returns
-
-Use `return` to exit a function early:
-
-```c
-def find_first_positive(arr: [5] int): int {
-    for (i: 0 to 4) {
-        if (arr[i] > 0) {
-            return arr[i];  // Exit function immediately
-        }
-    }
-    return -1;  // Not found
-}
-
-def main(): int {
-    numbers: [5] int = {-5, -2, 3, 7, 9};
-    result: int = find_first_positive(numbers);
-    print("First positive:", result);  // 3
-    return 0;
-}
-```
-
-## Common Patterns
-
-### Sum Array
-
-```c
-def sum_array(arr: [5] int): int {
-    total: int = 0;
-    for (i: 0 to 4) {
-        total = total + arr[i];
-    }
-    return total;
-}
-```
-
-### Find Maximum
-
-```c
-def find_max(arr: [5] int): int {
-    max: int = arr[0];
-    
-    for (i: 1 to 4) {
-        if (arr[i] > max) {
-            max = arr[i];
-        }
-    }
-    
-    return max;
-}
-```
-
-### Count Occurrences
-
-```c
-def count_value(arr: [10] int, target: int): int {
-    count: int = 0;
-    
-    for (i: 0 to 9) {
-        if (arr[i] == target) {
-            count = count + 1;
-        }
-    }
-    
-    return count;
-}
-```
-
-### Linear Search
-
-```c
-def find_index(arr: [5] int, target: int): int {
-    for (i: 0 to 4) {
-        if (arr[i] == target) {
-            return i;  // Found, return index
-        }
-    }
-    return -1;  // Not found
-}
-```
-
-### Filter Array
-
-```c
-def copy_evens(src: [10] int, dst: ref [10] int): int {
-    dst_index: int = 0;
-    
-    for (i: 0 to 9) {
-        if (src[i] % 2 == 0) {
-            dst[dst_index] = src[i];
-            dst_index = dst_index + 1;
-        }
-    }
-    
-    return dst_index;  // Number of elements copied
-}
-```
-
-### Two Pointer
-
-```c
-def reverse_array(arr: ref [10] int): void {
-    left: int = 0;
-    right: int = 9;
-    
-    while (left < right) {
-        // Swap
-        temp: int = arr[left];
-        arr[left] = arr[right];
-        arr[right] = temp;
-        
-        left = left + 1;
-        right = right - 1;
-    }
-}
-```
-
-## Limitations
-
-### No For-Each
-
-Currently no direct iterator-based loops:
-
-```c
-// Not supported
-for (element in array) {
-    // code
-}
-
-// Use indexed for
-for (i: 0 to length(array) - 1) {
-    element: int = array[i];
-    // code
-}
-```
-
-## Related Pages
-
-- [[Functions]] - Using control flow in functions
-- [[Pattern Matching]] - Alternative to if-else chains
-- [[Arrays]] - Iterating over arrays
-- [[Operators]] - Comparison and logical operators
-- [[Types and Variables]] - Boolean type
+- [[Pattern Matching]] -- `match` syntax in detail
+- [[Operators]] -- truthiness rules and comparisons
+- [[Nullable Types]] -- conditional null-handling

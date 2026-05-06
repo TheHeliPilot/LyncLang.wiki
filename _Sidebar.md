@@ -1,11 +1,11 @@
 ## Quick Navigation
 
-### Getting Started
+### Getting started
 - [[Home]]
 - [[Installation]]
 - [[Quick Start]]
 
-### Language Guide
+### Language guide
 - [[Types and Variables]]
 - [[Functions]]
 - [[Control Flow]]
@@ -14,13 +14,13 @@
 - [[Operators]]
 - [[Structs]]
 
-### Advanced Topics
+### Advanced topics
 - [[Ownership System]]
 - [[Nullable Types]]
 - [[Module System]]
 - [[Memory Management]]
 
-### Compiler & Tools
+### Compiler and tools
 - [[Compiler Reference]]
 - [[CLI Usage]]
 - [[Diagnostics]]

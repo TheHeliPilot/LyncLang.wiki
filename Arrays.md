@@ -1,540 +1,206 @@
-Lync provides powerful array support with both stack and heap allocation. The ownership system extends to arrays, ensuring memory safety at compile time.
+# Arrays
 
-## Array Declaration Syntax
+Arrays are first-class types. Stack arrays live in their containing
+block; heap arrays live until freed. Element types follow the
+ownership rules.
 
-Lync uses **prefix syntax** for array size: `[size] type`
+## Declaration
 
-This combines with ownership qualifiers to create distinct array types:
+```lync
+arr_name: [N] T = initializer;
+```
 
-| Syntax | Description | C Equivalent |
-|--------|-------------|--------------|
-| [5] int | 5 ints on stack | int arr[5] |
-| own [5] int | Pointer to 5 ints (heap) | int* arr |
-| [5] own int | 5 pointers on stack | int* arr[5] |
-| own [5] own int | Pointer to 5 pointers (heap) | int** arr |
+`N` is the element count (positive int literal for stack arrays;
+runtime int for heap arrays). `T` is the element type.
 
-## Stack Arrays
+## Stack arrays
 
-### Fixed-Size Arrays
+Fixed size, lives on the stack:
 
-Arrays with **constant size** can be initialized with array literals:
+```lync
+nums:    [5] int    = {1, 2, 3, 4, 5};
+flags:   [3] bool   = {true, false, true};
+weights: [4] double = {0.1, 0.2, 0.3, 0.4};
+```
 
-```c
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    
-    print("First:", arr[0]);   // 1
-    print("Last:", arr[4]);    // 5
-    
-    return 0;
+Initialiser literal must match the declared length, or be a single
+"fill" value:
+
+```lync
+zeros: [10] int = {0};               // every element zero
+```
+
+Stack arrays cannot be uninitialised:
+
+```lync
+arr: [5] int;                        // error: must initialize
+```
+
+## Heap arrays
+
+Allocated with `alloc`. The owner is `own [N] T`:
+
+```lync
+arr: own [10] int = alloc 0;         // 10 ints, all zero
+```
+
+The fill value follows `alloc`. For non-trivial init, write a loop:
+
+```lync
+arr: own [16] int = alloc 0;
+for (i: 0 to 15) {
+    arr[i] = i * 2;
 }
 ```
 
-### Element Access
+Free when done:
 
-```c
-def main(): int {
-    arr: [3] int = {10, 20, 30};
-    
-    // Read
-    x: int = arr[1];  // 20
-    
-    // Write
-    arr[1] = 25;
-    print(arr[1]);  // 25
-    
-    return 0;
+```lync
+free arr;                            // releases the whole array
+```
+
+## Element access
+
+Read/write via `[]`:
+
+```lync
+nums: [5] int = {1, 2, 3, 4, 5};
+print(nums[0]);                      // 1
+nums[2] = 99;                        // modify in place
+```
+
+Indexing is bounds-checked at compile time when the index is a
+constant; runtime indices are not bounds-checked (responsibility of
+the programmer).
+
+## Array length
+
+For stack arrays with constant size, `length(arr)` returns the
+declared element count:
+
+```lync
+nums: [5] int = {1, 2, 3, 4, 5};
+n: int = length(nums);               // 5
+```
+
+For heap arrays with a runtime size, `length` returns the value
+that was passed to `alloc` if known.
+
+## Heap arrays of owned pointers
+
+```lync
+ptrs: own [3] own int = alloc 0;
+ptrs[0] = alloc 10;
+ptrs[1] = alloc 20;
+ptrs[2] = alloc 30;
+
+// Free each element first:
+for (i: 0 to 2) { free ptrs[i]; }
+free ptrs;
+```
+
+The element ownership (`own int` here) is part of the array type.
+The compiler tracks per-element ownership; `free arr` will cascade
+through if you've explicitly freed each element first.
+
+## Reference-typed arrays
+
+Element type can be `ref T`; the array stores borrows:
+
+```lync
+owned: own int = alloc 100;
+refs:  [3] ref int = {owned, owned, owned};
+```
+
+The same lifetime constraints apply -- borrows can't outlive the
+owner.
+
+## Variable-length stack arrays (VLAs)
+
+```lync
+n: int = some_runtime_value();
+arr: [n] int = ...;                  // VLA -- size depends on n
+```
+
+VLAs are supported by the C backend; they live on the stack but
+cannot be initialised with a literal at declaration. Assign elements
+explicitly:
+
+```lync
+arr: [n] int = {0};                  // error -- VLA can't take literal init
+```
+
+```lync
+arr: [n] int;                        // OK for VLA only
+for (i: 0 to n - 1) {
+    arr[i] = i;
 }
 ```
 
-### Variable-Length Arrays (VLA)
+This is a C limitation Lync inherits.
 
-Arrays with **variable size** must be declared uninitialized:
+## Array fields in structs
 
-```c
-def main(): int {
-    size: int = 5;
-    arr: [size] int;  // Uninitialized VLA
-    
-    // Must initialize elements manually
-    for (i: 0 to size - 1) {
-        arr[i] = i * 2;
-    }
-    
-    print(arr[0], arr[1], arr[2]);  // 0, 2, 4
-    
-    return 0;
+```lync
+Bag: struct {
+    count: int,
+    weights: [16] float
 }
 ```
 
-**Why?** This is a C language limitation—VLAs cannot be initialized with literals.
+The array becomes part of the struct layout; sizeof(Bag) includes
+the array bytes.
 
-### Built-in `length()` Function
+## Array parameters
 
-Get the compile-time size of stack arrays:
+Pass arrays by `ref` (borrow) or `own` (transfer ownership):
 
-```c
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    len: int = length(arr);  // 5
-    
-    for (i: 0 to len - 1) {
-        print(arr[i]);
-    }
-    
-    return 0;
-}
-```
-
-## Heap Arrays
-
-### Basic Heap Arrays
-
-Use `own [size] type` for heap-allocated arrays:
-
-```c
-def main(): int {
-    arr: own [10] int = alloc 0;
-    
-    for (i: 0 to 9) {
-        arr[i] = i * 10;
-    }
-    
-    print(arr[5]);  // 50
-    
-    free arr;  // Must free
-    return 0;
-}
-```
-
-### Dynamic Size
-
-Heap arrays can have runtime-determined sizes:
-
-```c
-def main(): int {
-    size: int = 10;
-    arr: own [size] int = alloc 0;
-    
-    for (i: 0 to size - 1) {
-        arr[i] = i;
-    }
-    
-    free arr;
-    return 0;
-}
-```
-
-## Arrays of Pointers
-
-### Stack Arrays of Owned Pointers
-
-Each element is an owned pointer:
-
-```c
-def main(): int {
-    ptrs: [3] own int;
-    
-    ptrs[0] = alloc 10;
-    ptrs[1] = alloc 20;
-    ptrs[2] = alloc 30;
-    
-    print(ptrs[0], ptrs[1], ptrs[2]);
-    
-    // Must free each element
-    free ptrs[0];
-    free ptrs[1];
-    free ptrs[2];
-    
-    return 0;
-}
-```
-
-### Heap Arrays of Owned Pointers
-
-**Cascading free** - automatically frees all elements:
-
-```c
-def main(): int {
-    ptrs: own [5] own int;
-    
-    for (i: 0 to 4) {
-        ptrs[i] = alloc (i * 10);
-    }
-    
-    print(ptrs[3]);  // 30
-    
-    free ptrs;  // Automatically frees all elements, then array
-    return 0;
-}
-```
-
-The compiler generates:
-
-```c
-for (int i = 0; i < 5; i++) {
-    free(ptrs[i]);
-}
-free(ptrs);
-```
-
-## Compile-Time Bounds Checking
-
-The compiler validates constant indices on constant-sized arrays.
-
-### Valid Access
-
-```c
-def main(): int {
-    arr: [3] int = {1, 2, 3};
-    
-    x: int = arr[0];  // OK
-    y: int = arr[2];  // OK (last valid index)
-    
-    return 0;
-}
-```
-
-### Out-of-Bounds Error
-
-```c
-def main(): int {
-    arr: [3] int = {1, 2, 3};
-    
-    x: int = arr[3];  // Error: index 3 out of bounds (valid: 0 to 2)
-    
-    return 0;
-}
-```
-
-Compiler output:
-
-```
-error: array index 3 out of bounds for array of size 3
-  --> example.lync:4:16
-   |
- 4 |     x: int = arr[3];
-   |                  ^ valid indices are 0 to 2
-```
-
-### Negative Index Error
-
-```c
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    
-    x: int = arr[-1];  // Error: index -1 is negative
-    
-    return 0;
-}
-```
-
-### Runtime Indices
-
-Variable indices cannot be checked at compile time:
-
-```c
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    i: int = 10;
-    
-    x: int = arr[i];  // No compile-time check (would need runtime bounds checking)
-    
-    return 0;
-}
-```
-
-## Array Assignment Rules
-
-### Direct Assignment Blocked
-
-Prevents accidental full array copies:
-
-```c
-def main(): int {
-    arr1: [5] int = {1, 2, 3, 4, 5};
-    arr2: [5] int = arr1;  // Error: direct array assignment not allowed
-    
-    return 0;
-}
-```
-
-### Element-Wise Assignment Allowed
-
-```c
-def main(): int {
-    src: [5] int = {1, 2, 3, 4, 5};
-    dst: [5] int;
-    
-    for (i: 0 to 4) {
-        dst[i] = src[i];  // OK
-    }
-    
-    return 0;
-}
-```
-
-## Multi-Dimensional Arrays
-
-Lync supports nested arrays:
-
-```c
-def main(): int {
-    // 2D array: 3 rows, 4 columns
-    matrix: [3] [4] int;
-    
-    for (i: 0 to 2) {
-        for (j: 0 to 3) {
-            matrix[i][j] = i * 4 + j;
-        }
-    }
-    
-    print(matrix[1][2]);  // Element at row 1, col 2
-    
-    return 0;
-}
-```
-
-### Heap 2D Arrays
-
-```c
-def main(): int {
-    rows: int = 3;
-    cols: int = 4;
-    
-    matrix: own [rows] own [cols] int;
-    
-    for (i: 0 to rows - 1) {
-        matrix[i] = alloc 0;
-        for (j: 0 to cols - 1) {
-            matrix[i][j] = i + j;
-        }
-    }
-    
-    free matrix;  // Cascading free handles all allocations
-    return 0;
-}
-```
-
-## Passing Arrays to Functions
-
-### Stack Arrays
-
-```c
-def sum_array(arr: [5] int): int {
+```lync
+def Sum(arr: ref [5] int): int {
     total: int = 0;
-    for (i: 0 to 4) {
-        total = total + arr[i];
-    }
+    for (i: 0 to 4) { total = total + arr[i]; }
     return total;
 }
 
-def main(): int {
-    numbers: [5] int = {1, 2, 3, 4, 5};
-    result: int = sum_array(numbers);
-    print("Sum:", result);  // 15
-    return 0;
-}
-```
-
-### Heap Arrays
-
-```c
-def fill_array(arr: ref [10] int): void {
-    for (i: 0 to 9) {
-        arr[i] = i * i;
-    }
-}
-
-def main(): int {
-    arr: own [10] int = alloc 0;
-    fill_array(arr);  // Pass by reference
-    print(arr[5]);    // 25
+def Consume(arr: own [10] int): void {
+    // ... work ...
     free arr;
-    return 0;
 }
 ```
 
-### Ownership Transfer
+Plain (no modifier) array parameters copy the value -- legal but
+expensive for large arrays; prefer `ref`.
 
-```c
-def take_array(arr: own [5] int): void {
-    print(arr[0]);
-    free arr;  // Function takes ownership and frees
-}
+## Heap-backed dynamic lists
 
-def main(): int {
-    arr: own [5] int = alloc 0;
-    take_array(arr);  // Ownership transferred
-    // arr is now invalid (moved)
-    return 0;
-}
+For variable-length collections, use `std.list::List<T>` instead of
+manually growing a heap array:
+
+```lync
+include std.list.*;
+
+xs: List<int> = ListNew<int>(8);
+xs.Push(1);
+xs.Push(2);
+xs.Push(3);
+n: int = xs.count;
+xs.Free();
 ```
 
-## Common Patterns
+`List<T>` handles allocation, growth, and indexing for you. See
+[[Module System]] for `std.list` details.
 
-### Array Initialization
+## Limits in v0.4
 
-```c
-def fill_sequential(arr: ref [10] int): void {
-    for (i: 0 to 9) {
-        arr[i] = i;
-    }
-}
+- No multi-dimensional array literal syntax. Use `[ROWS * COLS] T`
+  and compute the index manually, or nest a struct in an array.
+- No slice type. Pass `(ptr, length)` pairs explicitly when you need
+  to refer to a sub-range.
+- VLAs cannot be initialised with `{...}` (C limitation).
+- No `Array<T, N>` template type yet (planned in v0.6).
 
-def main(): int {
-    arr: [10] int;
-    fill_sequential(arr);
-    return 0;
-}
-```
+## Related
 
-### Array Search
-
-```c
-def find(arr: [5] int, target: int): int {
-    for (i: 0 to 4) {
-        if (arr[i] == target) {
-            return i;
-        }
-    }
-    return -1;  // Not found
-}
-
-def main(): int {
-    numbers: [5] int = {10, 20, 30, 40, 50};
-    index: int = find(numbers, 30);
-    print("Found at index:", index);  // 2
-    return 0;
-}
-```
-
-### Array Reversal
-
-```c
-def reverse(arr: ref [5] int): void {
-    for (i: 0 to 2) {  // Only go to middle
-        temp: int = arr[i];
-        arr[i] = arr[4 - i];
-        arr[4 - i] = temp;
-    }
-}
-
-def main(): int {
-    arr: [5] int = {1, 2, 3, 4, 5};
-    reverse(arr);
-    print(arr[0], arr[4]);  // 5, 1
-    return 0;
-}
-```
-
-### Dynamic Buffer
-
-```c
-def create_buffer(size: int): own [size] int {
-    buffer: own [size] int = alloc 0;
-    
-    for (i: 0 to size - 1) {
-        buffer[i] = 0;
-    }
-    
-    return buffer;  // Transfer ownership
-}
-
-def main(): int {
-    buf: own [100] int = create_buffer(100);
-    // Use buffer...
-    free buf;
-    return 0;
-}
-```
-
-## Performance Considerations
-
-### Stack vs Heap
-
-**Stack arrays:**
-- Faster allocation (no malloc)
-- Automatic cleanup (no free needed)
-- Size limited by stack size
-- Best for small, fixed-size arrays
-
-**Heap arrays:**
-- Slower allocation (malloc overhead)
-- Manual cleanup required
-- Can be very large
-- Best for large or dynamic-size arrays
-
-### Array Bounds
-
-Lync provides compile-time bounds checking for constant indices, which has **zero runtime cost**.
-
-Variable indices cannot be checked at compile time and require runtime validation if needed:
-
-```c
-def safe_access(arr: [10] int, index: int): int {
-    if (index >= 0 && index < 10) {
-        return arr[index];
-    }
-    return -1;  // Error value
-}
-```
-
-## Limitations
-
-1. **VLA initialization** - Variable-sized stack arrays cannot use array literals (C limitation)
-2. **Direct assignment** - Full array copy blocked (use element-wise loops)
-3. **Type flexibility** - Array size is part of the type (can't pass different sizes to same function)
-
-## Best Practices
-
-### Use Appropriate Storage
-
-```c
-// Good: Small, fixed array on stack
-def process(): void {
-    buffer: [16] int = {0};
-}
-
-// Good: Large or dynamic array on heap
-def process(size: int): void {
-    buffer: own [size] int = alloc 0;
-    // ...
-    free buffer;
-}
-```
-
-### Validate Runtime Indices
-
-```c
-def safe_get(arr: [10] int, index: int): int {
-    if (index < 0 || index >= 10) {
-        print("Error: index out of bounds");
-        return 0;
-    }
-    return arr[index];
-}
-```
-
-### Use `length()` for Loops
-
-```c
-def sum(arr: [5] int): int {
-    total: int = 0;
-    len: int = length(arr);
-    
-    for (i: 0 to len - 1) {
-        total = total + arr[i];
-    }
-    
-    return total;
-}
-```
-
-## Related Pages
-
-- [[Types and Variables]] - Array type syntax
-- [[Ownership System]] - Memory management for arrays
-- [[Functions]] - Passing arrays as parameters
-- [[Control Flow]] - Looping over arrays
-- [[Memory Management]] - Heap allocation patterns
+- [[Memory Management]] -- `alloc` / `free` / `addr_of` / `sizeof`
+- [[Ownership System]] -- `own` and `ref` element types
+- [[Module System]] -- `std.list` for growable collections

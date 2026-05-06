@@ -1,499 +1,228 @@
+# Ownership system
 
+Lync tracks who owns each heap allocation at compile time. The
+analyzer refuses to compile programs that double-free, free a
+borrow, or use a value after move/free. There is no runtime cost --
+no reference counts, no garbage collector. The bookkeeping happens
+once during analysis.
 
-Lync's ownership system provides memory safety guarantees at compile time, preventing common bugs like memory leaks, double frees, and use-after-free errors—all without runtime garbage collection.
+## The two modifiers
 
-## Core Concepts
+| Modifier | Means                                              |
+| -------- | -------------------------------------------------- |
+| `own T`  | Unique owner of an allocation. Freed exactly once. |
+| `ref T`  | Borrow. Cannot outlive the owner. Cannot free.    |
 
-### Manual Memory Management
+If neither modifier is present:
 
-Unlike garbage-collected languages, Lync gives you explicit control:
+- For primitives, the value is by-value (no pointer).
+- For struct types, the value is by-value (a copy of the struct).
+- For `ptr`, the type is opaque; ownership is by API contract.
 
-```c
+## Locals
+
+```lync
+p: own int = alloc 42;              // p owns the heap value
+q: ref int = p;                      // q borrows p
+print(p, q);                         // both can read
+free p;                              // p frees, q is now invalid
+print(q);                            // error: ref of a freed owner
+```
+
+## Move semantics
+
+Passing an `own` value to an `own` parameter is a MOVE: the caller
+loses access. Subsequent use of the moved variable is a compile
+error.
+
+```lync
+def consume(x: own int): void {
+    print(x);
+    free x;                          // function takes responsibility
+}
+
 def main(): int {
-    ptr: own int = alloc 42;  // Allocate on heap
-    print("Value:", ptr);
-    free ptr;                  // Deallocate
+    p: own int = alloc 42;
+    consume(p);                      // p is moved -- consume now owns
+    print(p);                        // error: use after move
     return 0;
 }
 ```
 
-### Zero-Cost Abstractions
+`ref` does NOT move:
 
-The ownership system operates entirely at compile time:
-- **No runtime overhead**
-- **No garbage collector**
-- **No reference counting**
+```lync
+def borrow(x: ref int): void { print(x); }
 
-The compiler tracks ownership and validates memory operations, then generates clean C code.
-
-## Ownership Qualifiers
-
-Lync has two ownership qualifiers for pointers.
-
-### `own` - Owned Pointers
-
-Owned pointers have **exclusive ownership** of heap memory.
-
-```c
-ptr: own int = alloc 100;
+p: own int = alloc 42;
+borrow(p);                           // p still owned
+borrow(p);                           // can borrow many times
+free p;                              // OK
 ```
 
-**Rules:**
-1. Must be allocated with `alloc`
-2. Must be freed with `free`
-3. Cannot be copied (only moved)
-4. Ownership can be transferred
+## Returning ownership
 
-**Example:**
+Returning `own T` transfers ownership to the caller:
 
-```c
-def main(): int {
-    x: own int = alloc 42;
-    // x owns the memory
-    
-    free x;
-    // x no longer owns anything
-    
-    return 0;
-}
-```
-
-### `ref` - Borrowed References
-
-References are **non-owning** pointers for temporary access.
-
-```c
-def print_value(r: ref int): void {
-    print("Value:", r);
-    // r borrows the value, doesn't own it
-}
-
-def main(): int {
-    ptr: own int = alloc 100;
-    print_value(ptr);  // Borrow ptr as ref
-    free ptr;          // ptr still owns, so we free it
-    return 0;
-}
-```
-
-**Rules:**
-1. Cannot be freed (they don't own)
-2. Must not outlive the owner
-3. Can be copied freely
-4. Automatically created from `own` when needed
-
-## Compile-Time Checks
-
-The compiler tracks ownership state and prevents dangerous operations.
-
-### Preventing Double Free
-
-```c
-def main(): int {
-    ptr: own int = alloc 42;
-    free ptr;
-    free ptr;  // Error: use of freed variable 'ptr'
-    return 0;
-}
-```
-
-### Preventing Use After Free
-
-```c
-def main(): int {
-    ptr: own int = alloc 42;
-    free ptr;
-    print(ptr);  // Error: use of freed variable 'ptr'
-    return 0;
-}
-```
-
-### Preventing Memory Leaks
-
-```c
-def main(): int {
-    ptr: own int = alloc 42;
-    // Error: 'ptr' was not freed before going out of scope
-    return 0;
-}
-```
-
-You must explicitly free owned memory:
-
-```c
-def main(): int {
-    ptr: own int = alloc 42;
-    free ptr;  // OK
-    return 0;
-}
-```
-
-### Preventing Dangling References
-
-```c
-def get_ref(): ref int {
-    local: own int = alloc 42;
-    return local;  // Error: cannot return reference to local variable
-}
-```
-
-References cannot outlive their owner.
-
-## Ownership States
-
-The compiler tracks three states for owned pointers:
-
-1. **`ALIVE`** - Allocated and usable
-2. **`FREED`** - Deallocated, cannot be used
-3. **`MOVED`** - Ownership transferred elsewhere
-
-### State Transitions
-
-```c
-def main(): int {
-    ptr: own int = alloc 42;  // ALIVE
-    
-    print(ptr);  // OK: ALIVE
-    
-    free ptr;    // → FREED
-    
-    print(ptr);  // Error: FREED
-    
-    return 0;
-}
-```
-
-### Reallocation After Free
-
-You can reallocate a freed variable:
-
-```c
-def main(): int {
-    ptr: own int = alloc 10;
-    print("First:", ptr);
-    free ptr;  // → FREED
-    
-    ptr = alloc 20;  // FREED → ALIVE
-    print("Second:", ptr);
-    free ptr;
-    
-    return 0;
-}
-```
-
-## Ownership Transfer
-
-Ownership can be transferred between variables.
-
-### Simple Transfer
-
-```c
-def main(): int {
-    a: own int = alloc 42;  // a is ALIVE
-    b: own int = a;          // a → MOVED, b → ALIVE
-    
-    print(b);  // OK
-    print(a);  // Error: a was moved
-    
-    free b;    // Free through b
-    return 0;
-}
-```
-
-### Transfer Through Function Call
-
-```c
-def take_ownership(ptr: own int): void {
-    print("Received:", ptr);
-    free ptr;  // Callee frees
-}
-
-def main(): int {
-    x: own int = alloc 100;
-    take_ownership(x);  // Ownership transferred
-    // x is now MOVED
-    return 0;
-}
-```
-
-### Transfer Through Return
-
-```c
-def create_value(): own int {
-    local: own int = alloc 42;
-    return local;  // Ownership transferred to caller
-}
-
-def main(): int {
-    value: own int = create_value();
-    free value;
-    return 0;
-}
-```
-
-## Borrowing
-
-References allow temporary access without transferring ownership.
-
-### Basic Borrowing
-
-```c
-def use_value(r: ref int): void {
-    print("Value:", r);
-    // No free needed - ref doesn't own
-}
-
-def main(): int {
-    ptr: own int = alloc 100;
-    use_value(ptr);  // ptr borrowed as ref
-    free ptr;        // ptr still owns, so we free
-    return 0;
-}
-```
-
-### Multiple Borrows
-
-```c
-def sum(a: ref int, b: ref int): int {
-    return a + b;
-}
-
-def main(): int {
-    x: own int = alloc 10;
-    y: own int = alloc 20;
-    
-    result: int = sum(x, y);  // Both borrowed
-    
-    print("Sum:", result);
-    
-    free x;
-    free y;
-    return 0;
-}
-```
-
-### Borrow Rules
-
-1. **Multiple readers** - Can have many `ref` to same data
-2. **No writers while borrowed** - Cannot free while refs exist
-3. **Lifetime bound** - References cannot outlive owner
-
-## Immutability
-
-Immutability is tracked alongside ownership.
-
-### Immutable Owned Pointers
-
-```c
-def main(): int {
-    const ptr: own int = alloc 42;
-    ptr = 84;    // Error: cannot assign to immutable reference
-    free ptr;    // OK: can still free
-    return 0;
-}
-```
-
-### Const Propagation to References
-
-References inherit const-ness from the owner:
-
-```c
-def try_modify(r: ref int): void {
-    r = 100;  // Error if owner is const
-}
-
-def main(): int {
-    const ptr: own int = alloc 42;
-    try_modify(ptr);  // Error: r is implicitly const
-    free ptr;
-    return 0;
-}
-```
-
-### Const Parameters
-
-```c
-def read_only(const r: ref int): void {
-    print(r);  // OK
-    r = 100;   // Error: r is const
-}
-
-def main(): int {
-    ptr: own int = alloc 42;
-    read_only(ptr);
-    free ptr;
-    return 0;
-}
-```
-
-## Arrays and Ownership
-
-Ownership extends to arrays with special rules.
-
-### Owned Arrays
-
-```c
-def main(): int {
-    arr: own [5] int = alloc 0;
-    arr[0] = 10;
-    free arr;  // Frees entire array
-    return 0;
-}
-```
-
-### Arrays of Owned Pointers
-
-```c
-def main(): int {
-    ptrs: own [3] own int;
-    
-    ptrs[0] = alloc 10;
-    ptrs[1] = alloc 20;
-    ptrs[2] = alloc 30;
-    
-    free ptrs;  // Cascading free: frees all elements, then array
-    return 0;
-}
-```
-
-The compiler automatically generates cascading free for arrays of owned pointers.
-
-## Common Patterns
-
-### Factory Functions
-
-```c
-def create_player(health: int): own Player {
-    p: own Player = alloc Player;
-    p.health = health;
-    return p;  // Transfer ownership to caller
-}
-
-def main(): int {
-    player: own Player = create_player(100);
-    // Use player...
-    free player;
-    return 0;
-}
-```
-
-### Resource Managers
-
-```c
-def with_file(path: string, callback: ref void): void {
-    file: own File = alloc File;
-    open_file(file, path);
-    
-    callback(file);  // Borrow to callback
-    
-    close_file(file);
-    free file;  // Guaranteed cleanup
-}
-```
-
-### Temporary Allocations
-
-```c
-def process_data(size: int): void {
-    buffer: own [size] int = alloc 0;
-    
-    // Use buffer...
-    for (i: 0 to size - 1) {
-        buffer[i] = i * 2;
-    }
-    
-    free buffer;  // Cleanup before return
-}
-```
-
-## Compiler Diagnostics
-
-The compiler provides helpful error messages for ownership violations.
-
-### Example: Use After Free
-
-```c
-ptr: own int = alloc 42;
-free ptr;
-print(ptr);
-```
-
-Error:
-```
-error: use of freed variable 'ptr'
-  --> example.lync:3:7
-   |
- 2 |     free ptr;
-   |          --- variable freed here
- 3 |     print(ptr);
-   |           ^^^ use of freed variable
-```
-
-### Example: Missing Free
-
-```c
-ptr: own int = alloc 42;
-return 0;
-```
-
-Error:
-```
-error: 'ptr' was not freed before going out of scope
-  --> example.lync:1:5
-   |
- 1 |     ptr: own int = alloc 42;
-   |     ^^^ variable must be freed
-```
-
-## Best Practices
-
-### Ownership Guidelines
-
-1. **Prefer borrowing** - Use `ref` when you don't need ownership
-2. **Transfer sparingly** - Only transfer when necessary
-3. **Free close to allocation** - Minimize lifetime of owned resources
-4. **Use const** - Make owned pointers const when they won't be reassigned
-
-### Code Organization
-
-```c
-// Good: Clear ownership
-def process(): void {
-    data: own int = alloc 100;
-    work_with(data);  // Borrow
-    free data;
-}
-
-// Good: Ownership transfer explicit
-def create(): own int {
+```lync
+def make(): own int {
     return alloc 42;
 }
 
-// Bad: Unclear ownership
-def ambiguous(ptr: own int): void {
-    // Does this function free ptr? Unclear!
+p: own int = make();                  // p now owns the alloc
+free p;
+```
+
+A function that returns `ref T` borrows from a parameter or a
+longer-lived source; the analyzer tracks lifetime.
+
+## Nullable variants
+
+Add `?` for "may be null":
+
+```lync
+maybe: own? int = alloc 42;
+maybe = null;                        // legal
+free maybe;                          // OK -- frees if non-null
+```
+
+You cannot use `maybe` directly as an `int`; unwrap with `match` or
+`if (some(maybe))`. See [[Nullable Types]].
+
+## Owned struct fields
+
+Struct fields can carry `own`. The struct is then responsible for
+freeing the field through `free instance.field;`.
+
+```lync
+Buf: struct {
+    data: own ptr,
+    cap:  usize
+}
+
+extern <stdlib.h> { def malloc(n: usize): ptr; }
+
+def BufInit(b: ref Buf, n: usize): void {
+    b.data = malloc(n);
+    b.cap  = n;
+}
+
+def BufFree(b: ref Buf): void {
+    free b.data;                     // legal: data is `own`
+    b.cap = 0;
 }
 ```
 
-### Error Handling
+`ref` fields are borrowed pointers; they never get freed by the
+struct.
 
-```c
-def safe_operation(): own? Result {
-    resource: own Resource = alloc Resource;
-    
-    if (initialize(resource)) {
-        return resource;  // Success
-    } else {
-        free resource;
-        return null;  // Failure
-    }
+## What the analyzer rejects
+
+These cases produce a compile error before any code is generated:
+
+```lync
+// 1. Double free
+p: own int = alloc 42;
+free p;
+free p;                               // error: double free
+
+// 2. Use after free
+p: own int = alloc 42;
+free p;
+print(p);                             // error: use after free
+
+// 3. Use after move
+def take(x: own int): void { free x; }
+p: own int = alloc 42;
+take(p);
+print(p);                             // error: use after move
+
+// 4. Free of a borrow
+def f(r: ref int): void { free r; }   // error: cannot free a ref
+
+// 5. Dangling reference
+r: ref int;
+{
+    inner: own int = alloc 1;
+    r = inner;
+}                                     // inner goes out of scope
+print(r);                             // error: ref outlived owner
+
+// 6. Forgotten free (warning, not error currently)
+p: own int = alloc 42;
+return 0;                             // p is leaked
+```
+
+## Reassignment after free
+
+A variable can be re-allocated after free; the analyzer flips its
+state back to LIVE:
+
+```lync
+p: own int = alloc 10;
+free p;                              // p is FREED
+p = alloc 20;                        // p re-acquires ownership; LIVE again
+free p;                              // OK
+```
+
+## Const
+
+`const` forbids reassignment (immutable variable / parameter). It is
+orthogonal to ownership -- a `const own T` is an owner that cannot
+be moved or replaced, only freed.
+
+```lync
+def use(const x: ref int): void {
+    print(x);                        // OK
+    x = 99;                          // error: const forbids reassignment
 }
 ```
 
-## Related Pages
+## Lifetime visualisation
 
-- [[Memory Management]] - Practical memory patterns
-- [[Nullable Types]] - Handling optional owned pointers
-- [[Types and Variables]] - Type system overview
-- [[Functions]] - Parameter passing and ownership
-- [[Arrays]] - Array ownership rules
+Think of every `own` value as having three states:
+
+```
+  alloc           free            (re-alloc)
+  -----            -----            -----
+  LIVE  ---move-->  MOVED   X       LIVE   ----> ...
+                |
+                +---free-->  FREED  -----> (assign) -> LIVE
+```
+
+The analyzer tracks state per variable per branch. Conditional
+free needs care:
+
+```lync
+p: own int = alloc 42;
+if (cond) {
+    free p;                          // FREED in this branch
+}
+print(p);                             // error: may be FREED here
+```
+
+To be valid in both branches, the use must be inside the same branch
+that does NOT free, or the free must be unconditional.
+
+## The Lync vs Rust mental model
+
+Both use compile-time ownership tracking, but Lync is intentionally
+simpler:
+
+- No lifetime annotations on functions. The analyzer infers borrow
+  lifetimes from declaration order; you cannot return a `ref T` to a
+  local because the local's frame is gone by then.
+- No exclusive vs shared borrow distinction. Multiple `ref T` to the
+  same `own T` coexist freely.
+- No automatic destructors. You free explicitly (or via a
+  `<Type>Free` helper called explicitly).
+
+The trade is: simpler mental model, but you write more `free` calls
+yourself.
+
+## Related
+
+- [[Memory Management]] -- `alloc` / `free` / `addr_of` / `sizeof`
+- [[Nullable Types]] -- `T?` semantics
+- [[Functions]] -- `own` / `ref` parameter rules
+- [[Structs]] -- `own` and `ref` fields

@@ -1,436 +1,253 @@
+# Structs
 
+Structs are user-defined record types. Fields are typed, ordered,
+and laid out exactly as declared (the C backend emits a `struct {}`
+typedef of the same shape).
 
-Structs are user-defined composite types that group related data together. This feature is **planned for v0.4.x** and is not yet implemented.
+## Declaration
 
-**Status:** 🚧 Under Development
-
-## Overview
-
-Structs will allow you to create custom data types with named fields, similar to C structs but with Lync's ownership system integrated.
-
-## Basic Syntax (Planned)
-
-### Definition
-
-```c
-struct Point {
-    x: int;
-    y: int;
+```lync
+Name: struct {
+    field1: T1,
+    field2: T2,
+    field3: T3
 }
 ```
 
-### Allocation
+```lync
+Point: struct {
+    x: int,
+    y: int
+}
 
-```c
-// Stack allocation
-p: Point = Point { x: 10, y: 20 };
-
-// Heap allocation
-p: own Point = alloc Point;
-p.x = 10;
-p.y = 20;
-```
-
-### Field Access
-
-```c
-p: own Point = alloc Point;
-p.x = 10;
-p.y = 20;
-
-print("Point:", p.x, p.y);
-
-free p;
-```
-
-**Note:** The dot operator (`.`) will automatically dereference `own` pointers. No `->` operator needed.
-
-## Owned Fields (Planned)
-
-Structs will be able to contain owned fields:
-
-```c
-struct Player {
-    name: own string;
-    health: int;
-    inventory: own [10] Item;
+Player: struct {
+    hp: int,
+    mana: int,
+    name: string
 }
 ```
 
-### Automatic Cascading Free
+Fields are separated by `,` (semicolons also accepted). The closing
+`}` ends the declaration; no trailing semicolon is required.
 
-When you free a struct with owned fields, all owned fields are automatically freed:
+## Field types
 
-```c
-def main(): int {
-    p: own Player = alloc Player;
-    p.name = alloc "Hero";
-    p.health = 100;
-    
-    free p;  // Automatically frees p.name and p.inventory
-    return 0;
+Any type valid in a variable declaration is valid in a field.
+
+```lync
+Bag: struct {
+    count:  int,
+    weights: [16] float,           // fixed-size array field
+    tag:    string,
+    parent: ref Player              // borrowed pointer to a Player
 }
 ```
 
-**Generated C code:**
-```c
-// Free owned fields first
-free(p->name);
-for (int i = 0; i < 10; i++) {
-    free(p->inventory[i]);
-}
-free(p->inventory);
+### Owned fields
 
-// Then free the struct itself
-free(p);
-```
+Fields can carry the `own` modifier. The struct then owns the heap
+allocation pointed to by that field; freeing the field through
+`free instance.field;` releases it.
 
-## Nested Structs (Planned)
-
-Structs can contain other structs:
-
-```c
-struct Rectangle {
-    top_left: Point;
-    bottom_right: Point;
+```lync
+Buf: struct {
+    data: own ptr,
+    cap:  usize
 }
 
-def main(): int {
-    rect: Rectangle = Rectangle {
-        top_left: Point { x: 0, y: 0 },
-        bottom_right: Point { x: 100, y: 50 }
-    };
-    
-    print("Width:", rect.bottom_right.x - rect.top_left.x);
-    return 0;
+extern <stdlib.h> { def malloc(n: usize): ptr; }
+
+def BufInit(b: ref Buf, n: usize): void {
+    b.data = malloc(n);
+    b.cap  = n;
+}
+
+def BufFree(b: ref Buf): void {
+    free b.data;                    // legal: data is `own`
+    b.cap = 0;
 }
 ```
 
-## Passing Structs (Planned)
+`ref` on a struct field marks the field as a borrowed pointer (no
+free responsibility). Useful for parent / child references.
 
-### By Value (Stack)
+### Nullable fields
 
-```c
-def print_point(p: Point): void {
-    print("Point:", p.x, p.y);
-}
+Same syntax as variable declarations: `field: own? T` or `field: T?`.
 
-def main(): int {
-    point: Point = Point { x: 5, y: 10 };
-    print_point(point);  // Passed by value
-    return 0;
-}
-```
-
-### By Reference (Borrow)
-
-```c
-def move_point(p: ref Point, dx: int, dy: int): void {
-    p.x = p.x + dx;
-    p.y = p.y + dy;
-}
-
-def main(): int {
-    point: Point = Point { x: 0, y: 0 };
-    move_point(point, 10, 20);
-    print("New position:", point.x, point.y);
-    return 0;
+```lync
+Node: struct {
+    value: int,
+    left:  own? Node,
+    right: own? Node
 }
 ```
 
-### By Ownership Transfer
+## Struct templates
 
-```c
-def consume_player(p: own Player): void {
-    print("Player:", p.name);
-    free p;  // Function owns and frees
+Generics work the same as on functions:
+
+```lync
+Pair<A, B>: struct {
+    first:  A,
+    second: B
 }
 
-def main(): int {
-    player: own Player = alloc Player;
-    player.name = alloc "Hero";
-    
-    consume_player(player);  // Ownership transferred
-    // player is now invalid
-    return 0;
+Box<T>: struct {
+    value: T
 }
 ```
 
-## Enums with Struct Variants (Future)
+Each instantiation (`Pair<int, string>`, `Box<float>`, etc.)
+produces a distinct C struct under the hood.
 
-After structs, enums will support struct-like variants:
+## Struct literals
 
-```c
-enum Shape {
-    Circle { radius: int },      // Inline struct
-    Rectangle(Point, Point),     // Tuple of structs
-    Empty                        // No data
-}
-```
+Initialise with `Type{ field: value, ... }`:
 
-### Pattern Matching on Enums
+```lync
+p: Point = Point{ x: 3, y: 4 };
 
-```c
-def area(shape: Shape): int {
-    match shape {
-        Circle(r): {
-            return 3 * r * r;
-        }
-        Rectangle(p1, p2): {
-            width: int = p2.x - p1.x;
-            height: int = p2.y - p1.y;
-            return width * height;
-        }
-        Empty: {
-            return 0;
-        }
-    };
-}
-```
-
-### Type Inference
-
-The compiler infers the enum variant:
-
-```c
-s: Shape = Circle { radius: 5 };
-
-match s {
-    Circle(r): {
-        print(r);  // Compiler knows this is Shape.Circle
-    }
-    Rectangle(p1, p2): {
-        print(p1.x);  // Compiler knows this is Shape.Rectangle
-    }
-    Empty: {
-        print("empty");  // Compiler knows this is Shape.Empty
-    }
+q: Player = Player{
+    hp:   100,
+    mana: 50,
+    name: "Hero"
 };
 ```
 
-## Methods (Fake OOP)
+Field order in the literal does not have to match the declaration --
+the codegen emits designated initialisers. Missing fields are
+zero-initialised.
 
-Structs will support methods:
+## Field access
 
-```c
-Point: struct {
-    x: int;
-    y: int;
+Read and write fields with `.`:
 
-    def distance(): int {
-        return (this.x * this.x) + (this.y * this.y);
-    }
-
-}
-
-def main(): int {
-    p: Point = Point { x: 3, y: 4 };
-    d: int = p.distance();
-    print("Distance:", d);
-    return 0;
-}
-```
-
-## Ownership and Structs
-
-### Stack Structs
-
-```c
-// Stack allocation - no free needed
-p: Point = Point { x: 10, y: 20 };
-// Automatically cleaned up when out of scope
-```
-
-### Heap Structs
-
-```c
-// Heap allocation - must free
-p: own Point = alloc Point;
+```lync
+p: Point = Point{ x: 3, y: 4 };
+print(p.x, p.y);                   // 3 4
 p.x = 10;
-free p;  // Required
 ```
 
-### Const Structs
+The compiler picks `.` vs `->` automatically based on whether the
+target is a value or a pointer. From outside, you always write `.`.
 
-```c
-const origin: Point = Point { x: 0, y: 0 };
-origin.x = 10;  // Error: cannot modify const struct
-```
-
-### Struct Fields Can Be Const
-
-```c
-Player: struct {
-    const max_health: int;  // Cannot be modified after initialization
-    health: int;            // Can be modified
-}
-
-p: Player = Player { max_health: 100, health: 100 };
-p.health = 50;      // OK
-p.max_health = 200; // Error: max_health is const
-```
-
-## Implementation Status
-
-### ✅ Completed (Prerequisites)
-
-- Ownership system
-- Type system
-- Memory management
-- Pattern matching
-- References
-
-### 🚧 In Progress
-
-- Struct parsing
-- Struct field access
-- Struct initialization
-
-### ⬜ Planned
-
-- Nested structs
-- Owned struct fields
-- Cascading free for structs
-- Methods syntax
-- Struct pattern matching
-
-## Design Considerations
-
-### Auto-Dereferencing
-
-Lync will use `.` for both stack and heap structs:
-
-```c
-// Stack
-p: Point = Point { x: 10, y: 20 };
-print(p.x);  // Direct access
-
-// Heap
-p: own Point = alloc Point;
-p.x = 10;    // Auto-dereference (no -> needed)
-```
-
-This is different from C, which uses `->` for pointers.
-
-### Field Validation
-
-The compiler will validate field access:
-
-```c
-Point: struct {
-    x: int;
-    y: int;
-}
-
-p: Point = Point { x: 10, y: 20 };
-print(p.z);  // Error: 'Point' has no field 'z'
-```
-
-### "Did You Mean" Suggestions
-
-```c
-print(p.xx);  // Error: 'Point' has no field 'xx'
-              // Note: did you mean 'x'?
-```
-
-### Memory Layout
-
-Structs will use C-style memory layout for compatibility:
-
-```c
-Point: struct {
-    x: int;  // Offset 0
-    y: int;  // Offset 4 (on 32-bit) or 8 (on 64-bit)
+```lync
+def MoveBy(p: ref Point, dx: int, dy: int): void {
+    p.x = p.x + dx;                // emits as p->x = p->x + dx
+    p.y = p.y + dy;
 }
 ```
 
-## Examples
+Chained field access works:
 
-### Player with Inventory
+```lync
+World: struct { player: Player }
+w: World = ...;
+print(w.player.hp);                // valid
+```
 
-```c
-struct Player {
-    name: own string;
-    health: int;
-    score: int;
+## Method-style call (fake OOP)
+
+Lync has no `class` keyword. Instead, free functions named
+`<TypeName><Method>` are callable as methods on instances of that
+type:
+
+```lync
+def PlayerHeal(self: ref Player, n: int): void {
+    self.hp = self.hp + n;
 }
 
-def create_player(name: string): own Player {
-    p: own Player = alloc Player;
-    p.name = alloc name;
-    p.health = 100;
-    p.score = 0;
-    return p;
+def PlayerDamage(self: ref Player, n: int): void {
+    self.hp = self.hp - n;
 }
 
 def main(): int {
-    player: own Player = create_player("Hero");
-    print("Player:", player.name);
-    print("Health:", player.health);
-    
-    free player;  // Automatically frees player.name
-    return 0;
+    p: Player = Player{ hp: 100, mana: 50, name: "Hero" };
+    p.Heal(10);                    // PlayerHeal(p, 10)
+    p.Damage(20);                  // PlayerDamage(p, 20)
+    return p.hp;                   // 90
 }
 ```
 
-### Linked List Node
+The compiler:
 
-```c
+1. Sees `p.Heal(10)`.
+2. Prepends the receiver type's name to the method: `PlayerHeal`.
+3. Looks up `PlayerHeal` and calls it with `p` as the first argument.
+4. If the parameter is `ref Player` and `p` is a value, the compiler
+   inserts the address-of automatically.
+
+This works for templated receivers too. `xs.Push(7)` where
+`xs: List<int>` resolves to `ListPush<int>(xs, 7)`. See [[Functions]]
+for the full receiver-type dispatch rules and [[Module System]] for
+how the std.list module's `ListPush` template gets instantiated.
+
+## Allocation patterns
+
+Stack:
+
+```lync
+p: Point = Point{ x: 3, y: 4 };    // lives on the stack
+```
+
+Heap (single instance):
+
+```lync
+p: own Player = alloc Player;
+p.hp = 100;
+free p;
+```
+
+Heap (with owned fields):
+
+```lync
+b: own Buf = alloc Buf;
+b.data = malloc(64);
+b.cap  = 64;
+free b.data;                       // free the field's allocation first
+free b;                            // then the struct itself
+```
+
+Or via a destructor function:
+
+```lync
+b: own Buf = alloc Buf;
+BufInit(b, 64);
+BufFree(b);                        // releases b.data
+free b;
+```
+
+## Forward references
+
+Structs can refer to themselves through pointer fields (linked
+lists, trees) since the field type is just a name lookup at codegen
+time:
+
+```lync
 Node: struct {
-    value: int;
-    next: own? Node;
-}
-
-def create_node(val: int): own Node {
-    node: own Node = alloc Node;
-    node.value = val;
-    node.next = null;
-    return node;
-}
-
-def main(): int {
-    head: own Node = create_node(1);
-    head.next = create_node(2);
-    
-    // Traverse
-    current: ref? Node = head;
-    match current {
-        some(node): {
-            print(node.value);
-            current = node.next;
-        }
-        null: {
-            // End of list
-        }
-    };
-    
-    free head;  // Cascading free for entire list
-    return 0;
+    value: int,
+    next:  own? Node
 }
 ```
 
-## Timeline
+Direct value-type self-reference is not supported (would imply
+infinite size).
 
-**Target Release:** v0.4.0
+## Limits in v0.4
 
-**Estimated:** Q2 2026
+- No methods declared inside the struct body. Use the
+  `<Type><Method>` naming convention with free functions.
+- No private / public field visibility. Every field is accessible
+  from any code that has the struct value.
+- No constructors. Initialise via struct literals or factory
+  functions (`def MakePlayer(...): Player { return Player{...}; }`).
+- No inheritance. Composition only; embed one struct as a field of
+  another.
 
-**Development Phases:**
-1. Basic struct syntax (parsing)
-2. Field access and initialization
-3. Owned fields support
-4. Cascading free implementation
-5. Methods support
-6. Enum integration
+## Related
 
-## Feedback Welcome
-
-Struct design is still being finalized. If you have suggestions or use cases, please share them on [[GitHub Issues](https://github.com/TheHeliPilot/lync/issues)](https://github.com/TheHeliPilot/lync/issues).
-
-## Related Pages
-
-- [[Roadmap]] - Full feature roadmap
-- [[Ownership System]] - How ownership will work with structs
-- [[Types and Variables]] - Type system foundation
-- [[Memory Management]] - Memory patterns for structs
-- [[Pattern Matching]] - Future struct pattern matching
+- [[Types and Variables]] -- field type rules
+- [[Ownership System]] -- `own` and `ref` semantics
+- [[Functions]] -- free functions, overloading, method-call dispatch
+- [[Memory Management]] -- `alloc` / `free` for heap structs
